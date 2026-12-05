@@ -4,6 +4,8 @@
 **Thời gian sử dụng:** từ khi khởi tạo đồ án đến mốc bàn giao (tháng 11/2026 – 01/2027).
 **Phạm vi:** hỗ trợ sinh mã HTML/CSS/JavaScript, soạn dữ liệu mẫu, viết tài liệu và gợi ý kịch bản kiểm thử.
 
+> Ghi chú: báo cáo phản ánh các phiên làm việc ban đầu với 23 màn hình. Sản phẩm hiện có 27 màn hình sau khi bổ sung hệ thống tài khoản (đăng nhập, đăng ký, quên/đặt lại mật khẩu) — xem `docs/screen-list.md`.
+
 ---
 
 ## 1. Nguyên tắc sử dụng

@@ -3,7 +3,7 @@
 **Môn học:** CSE122 — Phát triển ứng dụng web
 **Tên đề tài:** AgriAcademy — Hệ thống hỗ trợ giảng dạy và học tập môn Nông nghiệp
 **Nhóm:** BTL-31
-**Hình thức:** Website tĩnh (HTML5 + CSS3 + JavaScript thuần)
+**Hình thức:** Website (HTML5 + CSS3 + JavaScript thuần), máy chủ Node.js + SQLite cho tài khoản/phiên đăng nhập
 
 ---
 
@@ -35,12 +35,13 @@ AgriAcademy ra đời nhằm số hoá 4 hoạt động cốt lõi đó, tạo m
 ## 3. Phạm vi
 
 **Trong phạm vi:**
-- Toàn bộ nghiệp vụ front-end, dữ liệu mẫu trong `db.json`.
-- 23 màn hình (1 trang chủ + 22 trang chức năng) chia theo 4 vai trò, có bộ chọn vai trò thay cho đăng nhập.
-- Mock API đọc/ghi dữ liệu qua `localStorage`, có sẵn cấu trúc để chuyển sang JSON Server/REST.
+- Toàn bộ nghiệp vụ front-end, dữ liệu học tập mẫu trong `db.json`.
+- 27 màn hình (1 trang chủ + 4 trang xác thực + 22 trang chức năng) chia theo 4 vai trò.
+- Hệ thống tài khoản tập trung: máy chủ Node.js + SQLite, mật khẩu băm scrypt, phiên JWT trong cookie HttpOnly.
+- Mock API đọc/ghi dữ liệu học tập qua `localStorage`, có sẵn cấu trúc để chuyển sang REST.
 
 **Ngoài phạm vi (hướng phát triển):**
-- Xác thực thật với backend (JWT/session server-side).
+- Gửi email thật cho luồng quên mật khẩu (hiện hiển thị liên kết ở chế độ phát triển).
 - Upload ảnh cây trồng, thông báo thời gian thực, xuất báo cáo PDF/Excel.
 - Ứng dụng di động native.
 
@@ -50,7 +51,7 @@ AgriAcademy ra đời nhằm số hoá 4 hoạt động cốt lõi đó, tạo m
 
 | Vai trò | Nhu cầu chính |
 | --- | --- |
-| **Khách** (không cần tài khoản) | Tìm hiểu khóa học, tra cứu cây trồng, hướng dẫn mùa vụ trước khi vào học |
+| **Khách** (chưa đăng nhập) | Tìm hiểu khóa học, tra cứu cây trồng, hướng dẫn mùa vụ; đăng nhập/đăng ký để vào học |
 | **Sinh viên** | Học bài giảng, lập lịch mùa vụ, ghi nhật ký, chẩn đoán sâu bệnh, làm bài tập |
 | **Giảng viên** | Soạn bài giảng, quản lý dữ liệu cây trồng/sâu bệnh, ra bài tập, chấm điểm |
 | **Quản trị viên** | Quản lý tài khoản, duyệt nội dung chuyên môn, giám sát hệ thống |
@@ -63,7 +64,7 @@ AgriAcademy ra đời nhằm số hoá 4 hoạt động cốt lõi đó, tạo m
 - Giới thiệu khóa học, lộ trình học, số liệu tổng quan.
 - Thư viện cây trồng (tìm kiếm, lọc theo vùng/mùa vụ).
 - Hướng dẫn mùa vụ theo cây.
-- Chuyển nhanh giữa các vai trò trải nghiệm ngay trên thanh điều hướng (không cần đăng nhập).
+- Đăng nhập, đăng ký, quên/đặt lại mật khẩu; sau đăng nhập vào trang tổng quan theo vai trò.
 
 ### Sinh viên
 - Tổng quan: tiến độ học, lịch mùa vụ sắp tới, bài tập cần làm, nhật ký gần đây.
@@ -93,26 +94,24 @@ AgriAcademy ra đời nhằm số hoá 4 hoạt động cốt lõi đó, tạo m
 ## 6. Kiến trúc kỹ thuật
 
 ```
-        ┌──────────────┐
-        │   HTML pages │  (22 trang + trang chủ)
-        └──────┬───────┘
-               │ nạp
-   ┌───────────▼────────────┐
-   │ js/modules/*.js        │  mỗi trang một module nghiệp vụ
-   └───────────┬────────────┘
-               │ dùng
-   ┌───────────▼────────────┐      ┌─────────────────────┐
-   │ js/main.js  (UI utils) │◀────▶│ js/api.js (Mock API)│
-   └────────────────────────┘      └──────────┬──────────┘
-                                              │ đọc/ghi
-                          ┌───────────────────▼────────────┐
-                          │ localStorage  ⇄  db.json (seed) │
-                          └────────────────────────────────┘
+Trình duyệt ──(fetch /api/*, cookie HttpOnly)──► Node.js HTTP server
+                                                    ├─ Xác thực: scrypt + JWT HS256
+                                                    ├─ SQLite: users, sessions, password_resets, login_events
+                                                    └─ Tệp tĩnh: HTML/CSS/JS của ứng dụng
+
+   ┌──────────────┐   nạp   ┌────────────────────┐   dùng   ┌─────────────────────┐
+   │   HTML pages │────────▶│ js/modules/*.js     │─────────▶│ js/main.js (UI)     │
+   └──────────────┘         └────────────────────┘          └──────────┬──────────┘
+                                                                       │ đọc/ghi
+                                                          ┌────────────▼────────────┐
+                                                          │ js/api.js (dữ liệu học) │
+                                                          │ localStorage ⇄ db.json  │
+                                                          └─────────────────────────┘
 ```
 
 - **Design system** bằng CSS custom properties trong `css/style.css`.
-- **App shell** (topbar/sidebar/footer) render động theo vai trò; bộ chọn vai trò trải nghiệm đặt trên topbar, lưu ở `localStorage`.
-- **Bảo vệ trang** qua `body[data-role]` và `Agri.guardPage()` — không dùng đăng nhập/mật khẩu.
+- **App shell** (topbar/sidebar/footer) render động theo vai trò; thông tin phiên lấy từ `/api/auth/me`.
+- **Bảo vệ trang** phía máy chủ (xác thực JWT, kiểm tra vai trò khi gọi API) kết hợp `Agri.guardPage()` phía trình duyệt; sai quyền → `403.html`, chưa đăng nhập → `login.html?next=…`.
 - **Sự kiện** `agri:change` để đồng bộ dữ liệu giữa các trang.
 
 ---
@@ -124,7 +123,7 @@ AgriAcademy ra đời nhằm số hoá 4 hoạt động cốt lõi đó, tạo m
 | Mốc | Hạn | Nội dung | Sản phẩm |
 | --- | --- | --- | --- |
 | **Mốc 1** | 06/12/2026 | Hoàn thiện đề cương, bảng kiểm kê màn hình, phân công nhóm, dựng nền (design system, db.json, API mock, app shell) | `docs/project-proposal.md`, `docs/screen-list.md`, `docs/team-assignment.md`, `db.json`, `css/*`, `js/api.js`, `js/main.js` |
-| **Mốc 2** | 20/12/2026 | Hoàn thiện toàn bộ 23 màn hình và 4 phương thức truyền đạt kiến thức; gắn phân quyền theo vai trò | Toàn bộ `pages/`, `js/modules/*` |
+| **Mốc 2** | 20/12/2026 | Hoàn thiện toàn bộ 27 màn hình và 4 phương thức truyền đạt kiến thức; gắn phân quyền theo vai trò | Toàn bộ `pages/`, `js/modules/*` |
 | **Mốc 3** | 03/01/2027 | Kiểm thử toàn bộ luồng, sửa lỗi, báo cáo AI, hoàn thiện tài liệu và bàn giao | `docs/ai-usage-report.md`, `README.md`, `design/figma-link.txt`, bản chạy ổn định |
 
 ---
@@ -135,14 +134,14 @@ AgriAcademy ra đời nhằm số hoá 4 hoạt động cốt lõi đó, tạo m
 | --- | --- | --- |
 | Thời gian gấp, nhiều màn hình | Trễ mốc | Ưu tiên luồng chính trước, dùng chung component để tăng tốc |
 | Dữ liệu mất khi xoá localStorage | Mất bản ghi thử | Có nút "Khôi phục dữ liệu mẫu" + seed nhúng sẵn |
-| Phân quyền client dễ bị vượt | Sai nghiệp vụ demo | Guard ở mọi trang, ghi chú rõ đây là bản demo front-end |
+| Phân quyền bị vượt | Sai nghiệp vụ demo | Kiểm tra vai trò ở máy chủ khi gọi API + guard ở mọi trang |
 | Khác biệt hiển thị trình duyệt | Lỗi layout | Dùng thuộc tính CSS chuẩn, kiểm thử Chrome/Edge/Firefox |
 
 ---
 
 ## 9. Tiêu chí nghiệm thu
 
-- Đủ 23 màn hình, đúng phân quyền, không lỗi console.
+- Đủ 27 màn hình, đúng phân quyền, không lỗi console.
 - 4 phương thức truyền đạt kiến thức hoạt động đầy đủ.
 - Mọi trạng thái giao diện được thể hiện.
 - Responsive tốt ở 360px / 768px / 1280px.
