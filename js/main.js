@@ -237,6 +237,7 @@
     teacher: [
       { label: "Giảng dạy", items: [
         { page: "teacher-dashboard", href: "teacher-dashboard.html", icon: "▦", text: "Tổng quan lớp" },
+        { page: "classes", href: "classes.html", icon: "❑", text: "Quản lý lớp học" },
         { page: "teacher-lesson-manage", href: "teacher-lesson-manage.html", icon: "▤", text: "Quản lý bài giảng" },
         { page: "teacher-crop-manage", href: "teacher-crop-manage.html", icon: "❧", text: "Quản lý cây trồng" },
         { page: "teacher-exercise-build", href: "teacher-exercise-build.html", icon: "✎", text: "Xây dựng bài tập" },
@@ -250,6 +251,7 @@
     admin: [
       { label: "Quản trị", items: [
         { page: "admin-dashboard", href: "admin-dashboard.html", icon: "▦", text: "Tổng quan hệ thống" },
+        { page: "classes", href: "classes.html", icon: "❑", text: "Quản lý lớp học" },
         { page: "admin-user-management", href: "admin-user-management.html", icon: "☷", text: "Người dùng" },
         { page: "admin-pest-management", href: "admin-pest-management.html", icon: "◎", text: "Thư viện sâu bệnh" }
       ] },
@@ -281,6 +283,9 @@
     "student-pest-diagnose": "student-pest-diagnose.html",
     "student-exercise-do": "student-exercise-do.html",
     "teacher-dashboard": "teacher-dashboard.html",
+    "classes": "classes.html",
+    "class-detail": "class-detail.html",
+    "student-profile": "student-profile.html",
     "teacher-lesson-manage": "teacher-lesson-manage.html",
     "teacher-crop-manage": "teacher-crop-manage.html",
     "teacher-exercise-build": "teacher-exercise-build.html",

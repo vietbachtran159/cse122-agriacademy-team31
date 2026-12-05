@@ -6,7 +6,8 @@
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
-    "dev": "node server/server.js"
+    "dev": "node server/server.js",
+    "build:static": "node scripts/export-static-db.js"
   },
   "engines": {
     "node": ">=22.13"

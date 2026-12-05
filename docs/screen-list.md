@@ -1,6 +1,6 @@
 # Bảng kiểm kê màn hình — AgriAcademy (BTL-31)
 
-Tổng cộng **27 màn hình**: 1 trang chủ + 4 trang xác thực + 22 trang chức năng. Ứng dụng dùng hệ thống tài khoản tập trung (đăng nhập bằng email/tên tài khoản, phiên JWT trong cookie HttpOnly); mỗi vai trò chỉ vào được nhóm màn hình của mình.
+Tổng cộng **30 màn hình**: 1 trang chủ + 4 trang xác thực + 25 trang chức năng. Ứng dụng dùng hệ thống tài khoản tập trung (đăng nhập bằng email/tên tài khoản, phiên JWT trong cookie HttpOnly); mỗi vai trò chỉ vào được nhóm màn hình của mình.
 
 Ký hiệu trạng thái UI: `TL` đang tải · `R` rỗng · `TC` thành công · `L` lỗi · `VH` vô hiệu hoá · `CH` đang chờ · `TC*` bị từ chối · `HT` hoàn thành · `HU` đã huỷ/lưu trữ.
 
@@ -70,6 +70,16 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 
 ---
 
+## F. Nhóm lớp học & phân tích học tập (Giảng viên, Quản trị; sinh viên xem hồ sơ mình)
+
+| # | Tệp | Màn hình | Chức năng chính | Trạng thái | Module | Người phụ trách |
+| --- | --- | --- | --- | --- | --- | --- |
+| 28 | `pages/classes.html` | Quản lý lớp học | Danh sách lớp dạng thẻ (mã, giảng viên, sĩ số, điểm TB, hoàn thành); tìm kiếm/lọc/sắp xếp; tạo, sửa, lưu trữ, xóa lớp; biểu đồ so sánh các lớp | `TL`, `R`, `TC`, `L`, `HU` | `modules/classes.js` | TV2 + TV3 |
+| 29 | `pages/class-detail.html` | Chi tiết lớp & phân tích | 6 KPI; biểu đồ điểm, hoàn thành, phân bố điểm, tương quan điểm–tiến độ; lọc theo bài tập/thời gian; bảng xếp hạng; cảnh báo; hoạt động; thành viên (thêm/xóa/chuyển, nhập–xuất CSV); bài tập (tạo/sửa/xóa, chấm điểm) | `TL`, `R`, `TC`, `L`, `CH`→`HT` | `modules/class-detail.js` | TV2 + TV3 |
+| 30 | `pages/student-profile.html` | Hồ sơ học tập sinh viên | Điểm TB/cao nhất/thấp nhất, tỷ lệ hoàn thành, số bài muộn/thiếu; lịch sử nộp bài; biểu đồ điểm & tiến độ; nhận xét giảng viên (GV/Admin); sinh viên chỉ xem chính mình | `TL`, `R`, `TC`, `L` | `modules/student-profile.js` | TV3 |
+
+---
+
 ## Ma trận phân quyền
 
 | Nhóm màn hình | Khách | Sinh viên | Giảng viên | Quản trị viên |
@@ -79,6 +89,7 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 | Sinh viên (11–16) | — | ✔ | — | ✔ (admin) |
 | Giảng viên (17–21) | — | — | ✔ | ✔ (admin) |
 | Quản trị (22–24) | — | — | — | ✔ |
+| Lớp học & phân tích (28–30) | — | ✔ (chỉ hồ sơ của mình) | ✔ (lớp phụ trách) | ✔ (tất cả lớp) |
 | Dùng chung (25–27) | — | ✔ | ✔ | ✔ |
 
 > Phiên đăng nhập do máy chủ cấp bằng JWT trong cookie HttpOnly. Chưa đăng nhập mà mở trang chức năng → chuyển tới `login.html?next=…` và quay lại sau khi đăng nhập; đã đăng nhập nhưng sai vai trò → `403.html`. Quản trị viên truy cập được mọi trang chức năng.
@@ -100,8 +111,8 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 
 | Trạng thái | Màn hình minh hoạ |
 | --- | --- |
-| Đang tải | #2 (nút “Đang đăng nhập…”), #12, #13, #18, #23 (skeleton khi tải danh sách) |
-| Rỗng | #14 (chưa có nhật ký), #7 (lọc không có kết quả), #21 (không có bài chờ) |
+| Đang tải | #2 (nút “Đang đăng nhập…”), #12, #13, #18, #23 (skeleton khi tải danh sách), #28/#29 (skeleton + “Đang tải dữ liệu lớp học…”) |
+| Rỗng | #14 (chưa có nhật ký), #7 (lọc không có kết quả), #21 (không có bài chờ), #28 (chưa có lớp), #29 (lớp chưa có thành viên/bài tập) |
 | Thành công | Mọi form (toast xanh), #2–#5 (cảnh báo xanh trên trang xác thực) |
 | Lỗi | #25 (thiếu họ tên), #23 (email trùng), #24 (thiếu lý do từ chối), #2 (sai mật khẩu) |
 | Vô hiệu hoá | #16 (chưa chọn đáp án), #15 (chưa chọn cây/triệu chứng), #2–#5 (đang gửi form) |
