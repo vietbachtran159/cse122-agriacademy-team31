@@ -245,6 +245,22 @@ Quan hệ chính:
 - `seasons.ownerId` → `users.id`, `cropJournals.seasonId/cropId` → `seasons/crops`.
 - `submissions.exerciseId` → `exercises.id` (dữ liệu học tập cũ), `notifications.userId` → `users.id`.
 
+### Học liệu giáo trình tích hợp
+
+Toàn bộ 5 giáo trình đã được biên soạn thành 28 bài giảng mới (`l7`–`l34`) và 30 bài tập tình huống (`e4`–`e33`), kèm cây cà phê `c8` và 9 hồ sơ sâu bệnh `p9`–`p17` đang chờ duyệt:
+
+| Chuyên đề | Bài giảng | Nguồn |
+| --- | --- | --- |
+| Lúa | `l7`–`l11` | Kỹ thuật canh tác lúa |
+| Cà chua | `l12`–`l16` | Kỹ thuật trồng và chăm sóc cây cà chua |
+| Ngô | `l17`–`l20` | Tài liệu đào tạo nghề kỹ thuật trồng ngô |
+| Cà phê tái canh | `l21`–`l26` | Kỹ thuật tái canh cây cà phê |
+| Nông nghiệp hữu cơ | `l27`–`l34` | Giáo trình Nông nghiệp hữu cơ |
+
+- Dữ liệu sinh tự động: `js/data/curriculum.generated.json`; bản sao lưu trước khi gộp: `js/data/seed.backup.js`.
+- Mọi số liệu kỹ thuật, trang nguồn, nội dung thiếu và cờ `can_bo_sung` được liệt kê trong [BAO-CAO.md](BAO-CAO.md).
+- Nội dung bài giảng mới là văn bản thuần; `js/modules/lesson.js` tự chuyển thành đoạn văn an toàn và ưu tiên bài tập gắn `lessonId`.
+
 ---
 
 ## 10. Trạng thái giao diện
@@ -290,6 +306,12 @@ Quan hệ chính:
 - [ ] Bấm cột/biểu đồ hoặc tên trong bảng → mở hồ sơ sinh viên đúng người; sinh viên chỉ mở được hồ sơ của mình (URL người khác → 403).
 - [ ] Thêm nhận xét cho sinh viên → hiển thị trong hồ sơ; sinh viên không thấy form nhận xét.
 - [ ] Thu nhỏ cửa sổ ≤ 980px: sidebar thành drawer; bảng/biểu đồ chuyển bố cục một cột ở ≤ 720px.
+
+**Học liệu giáo trình**
+- [ ] Trang bài giảng hiển thị đủ 28 bài mới, tiêu đề mục in đậm, xuống dòng đúng.
+- [ ] Mỗi bài mới có 1 bài tập liên quan đúng `lessonId`; bài cũ vẫn hiển thị bài tập theo cây trồng.
+- [ ] Mở `js/data/curriculum.generated.json` thấy đủ nguồn, trang, cờ `can_bo_sung`.
+- [ ] Xóa `localStorage` hoặc gọi `AgriAPI.reset()` rồi tải lại: bản ghi mới xuất hiện, bản ghi cũ giữ nguyên.
 
 ---
 

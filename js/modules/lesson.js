@@ -41,6 +41,19 @@
     return (user && user.completedLessons) || [];
   }
 
+  function renderBody(content) {
+    var text = String(content || "");
+    if (/^\s*</.test(text)) return text;
+    return text.split(/\n{2,}/).filter(Boolean).map(function (block) {
+      var lines = block.split("\n");
+      if (lines.length > 1 && /^\d+(\.\d+)*\.\s/.test(lines[0])) {
+        return "<p><strong>" + A.esc(lines[0]) + "</strong><br>" +
+          A.esc(lines.slice(1).join("\n")).replace(/\n/g, "<br>") + "</p>";
+      }
+      return "<p>" + A.esc(block).replace(/\n/g, "<br>") + "</p>";
+    }).join("");
+  }
+
   function renderList() {
     var done = completedIds();
     var host = A.$("#lesson-list");
@@ -75,7 +88,7 @@
     A.$("#lesson-topic").textContent = lesson.topic;
     A.$("#lesson-duration").textContent = lesson.durationMin + " phút";
     A.$("#lesson-updated").textContent = A.formatDate(lesson.updatedAt);
-    A.$("#lesson-body").innerHTML = lesson.content;
+    A.$("#lesson-body").innerHTML = renderBody(lesson.content);
 
     var btn = A.$("#mark-done");
     btn.classList.toggle("btn--primary", !isDone);
@@ -98,9 +111,12 @@
 
     var related = A.$("#related-exercises");
     if (related) {
-      var exs = API.where("exercises", function (e) {
-        return e.status === "published" && e.cropId === "c1";
-      });
+      var cropId = lesson.cropId || "c1";
+      var pool = API.where("exercises", function (e) { return e.status === "published"; });
+      var exs = pool.filter(function (e) { return e.lessonId === lesson.id; });
+      if (!exs.length) {
+        exs = pool.filter(function (e) { return !e.lessonId && e.cropId === cropId; });
+      }
       related.innerHTML = exs.length
         ? exs.slice(0, 3).map(function (e) {
           return '<a class="list-row" href="student-exercise-do.html?id=' + e.id + '">' +
