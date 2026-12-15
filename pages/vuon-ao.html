@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vườn ảo – Một vụ cà chua · AgriAcademy</title>
+  <meta name="description" content="Trò chơi mô phỏng canh tác cà chua trong 70 ngày: chọn đất, chăm cây, xử lý sự kiện, thu hoạch và truy vết nguyên nhân lời lỗ.">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/modules.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/tomato-game.css">
+</head>
+<body data-page="vuon-ao" data-role="guest">
+
+  <div class="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="shell">
+      <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính"></aside>
+      <main class="main" id="main">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="visitor-crop-library.html">Thư viện cây trồng</a><span class="sep">/</span>
+          <span class="current">Vườn ảo – Một vụ cà chua</span>
+        </nav>
+
+        <div class="page-head">
+          <div>
+            <h1>🍅 Vườn ảo – Một vụ cà chua</h1>
+            <p class="sub">Vụ cà chua 70 ngày: chọn đất, chăm cây, xử lý sự kiện, chủ động thu hoạch và xem báo cáo lời lỗ kèm truy vết nguyên nhân.</p>
+          </div>
+          <div class="page-head__actions">
+            <button type="button" class="btn btn--ghost" id="va-history-btn">📜 Lịch sử vụ mùa</button>
+            <button type="button" class="btn btn--ghost" id="va-help-btn">❓ Hướng dẫn</button>
+          </div>
+        </div>
+
+        <div id="va-app" class="va-app" aria-live="polite">
+          <div class="card">
+            <p class="muted mb-0">Đang tải Vườn ảo…</p>
+          </div>
+        </div>
+      </main>
+    </div>
+    <footer class="foot" id="foot"></footer>
+  </div>
+
+  <script src="../js/data/seed.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/data/static-db.js"></script>
+  <script src="../js/static-mode.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/tomato-data.js"></script>
+  <script src="../js/modules/tomato-events.js"></script>
+  <script src="../js/modules/tomato-simulation.js"></script>
+  <script src="../js/modules/tomato-save.js"></script>
+  <script src="../js/modules/tomato-ui.js"></script>
+  <script src="../js/modules/tomato-game.js"></script>
+</body>
+</html>
