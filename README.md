@@ -81,7 +81,9 @@ agriacademy/
 │     ├─ landing.js, visitor.js, dashboard.js, lesson.js,
 │     ├─ season-calendar.js, crop-journal.js, pest-diagnose.js,
 │     ├─ exercise.js, manage.js, grading.js, admin.js, account.js,
-│     ├─ classes.js, class-detail.js, student-profile.js
+│     ├─ classes.js, class-detail.js, student-profile.js,
+│     └─ tomato-growth.js     # Mô phỏng sinh trưởng cà chua (video hoạt hình)
+├─ assets/tomato/             # 17 video hoạt hình cây cà chua (stages / transitions / drought)
 └─ pages/                     # 29 trang chức năng (gồm login, register,
                               #  forgot-password, reset-password, 403…)
 ```
@@ -282,6 +284,10 @@ Toàn bộ 5 giáo trình đã được biên soạn thành 28 bài giảng mớ
 ---
 
 ## 11. Kiểm thử nhanh
+
+**Mô phỏng sinh trưởng cà chua** (`pages/visitor-tomato-growth.html`, mở được với mọi vai trò)
+- [ ] Bấm "Giai đoạn tiếp" → xem đoạn chuyển tiếp, cây sang giai đoạn sau; "Chạy cả vòng đời" chạy hết 7 giai đoạn.
+- [ ] "Ngừng tưới" → cây héo; "Tưới nước" → cây hồi phục; "Để hạn kéo dài" → cây ra hoa còi cọc.
 
 **Tài khoản & phân quyền**
 - [ ] Đăng nhập sai mật khẩu → báo lỗi chung “Email/tên tài khoản hoặc mật khẩu không đúng”.

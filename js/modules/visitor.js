@@ -187,6 +187,7 @@
           }).join("") + "</div>" : "");
 
       var actions = '<button class="btn btn--ghost" type="button" data-close>Đóng</button>' +
+        (crop.name === "Cà chua" ? '<a class="btn btn--ghost" href="visitor-tomato-growth.html">🍅 Xem mô phỏng sinh trưởng</a>' : "") +
         '<a class="btn btn--primary" href="student-pest-diagnose.html?crop=' + crop.id + '">Chẩn đoán sâu bệnh</a>';
 
       var modal = A.openModal({

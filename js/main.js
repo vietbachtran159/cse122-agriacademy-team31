@@ -219,6 +219,8 @@
 
   /* ---------- Điều hướng theo vai trò ---------- */
 
+  var TOMATO_NAV = { page: "visitor-tomato-growth", href: "visitor-tomato-growth.html", icon: "🍅", text: "Mô phỏng cà chua" };
+
   var NAV = {
     student: [
       { label: "Học tập", items: [
@@ -231,6 +233,7 @@
       ] },
       { label: "Khám phá", items: [
         { page: "visitor-crop-library", href: "visitor-crop-library.html", icon: "❧", text: "Thư viện cây trồng" },
+        TOMATO_NAV,
         { page: "visitor-season-guide", href: "visitor-season-guide.html", icon: "☀", text: "Hướng dẫn mùa vụ" }
       ] }
     ],
@@ -245,6 +248,7 @@
       ] },
       { label: "Khám phá", items: [
         { page: "visitor-crop-library", href: "visitor-crop-library.html", icon: "❧", text: "Thư viện cây trồng" },
+        TOMATO_NAV,
         { page: "visitor-season-guide", href: "visitor-season-guide.html", icon: "☀", text: "Hướng dẫn mùa vụ" }
       ] }
     ],
@@ -264,6 +268,7 @@
       { label: "Khám phá", items: [
         { page: "visitor-course-overview", href: "visitor-course-overview.html", icon: "▦", text: "Giới thiệu khóa học" },
         { page: "visitor-crop-library", href: "visitor-crop-library.html", icon: "❧", text: "Thư viện cây trồng" },
+        TOMATO_NAV,
         { page: "visitor-season-guide", href: "visitor-season-guide.html", icon: "☀", text: "Hướng dẫn mùa vụ" }
       ] }
     ]
@@ -296,6 +301,7 @@
     "visitor-course-overview": "visitor-course-overview.html",
     "visitor-crop-library": "visitor-crop-library.html",
     "visitor-season-guide": "visitor-season-guide.html",
+    "visitor-tomato-growth": "visitor-tomato-growth.html",
     "profile": "profile.html",
     "settings": "settings.html",
     "notifications": "notifications.html"
@@ -402,7 +408,11 @@
     var groups = NAV[role] || NAV.guest;
     var activePage = document.body.dataset.page;
 
-    var html = groups.map(function (group) {
+    var html = '<div class="sidebar__label">Bắt đầu</div><nav class="side-nav" aria-label="Bắt đầu">' +
+      '<a href="../index.html"><span class="ico" aria-hidden="true">⌂</span>Trang chủ</a>' +
+      '<a href="visitor-course-overview.html"><span class="ico" aria-hidden="true">◇</span>Giới thiệu khóa học</a></nav>';
+
+    html += groups.map(function (group) {
       return '<div class="sidebar__label">' + escapeHtml(group.label) + "</div>" +
         '<nav class="side-nav" aria-label="' + escapeHtml(group.label) + '">' +
         group.items.map(function (item) {
@@ -420,10 +430,6 @@
             '<span class="ico" aria-hidden="true">' + item.icon + "</span>" + escapeHtml(item.text) + "</a>";
         }).join("") + "</nav>";
     }
-
-    html += '<div class="sidebar__label">Bắt đầu</div><nav class="side-nav" aria-label="Bắt đầu">' +
-      '<a href="../index.html"><span class="ico" aria-hidden="true">⌂</span>Trang chủ</a>' +
-      '<a href="visitor-course-overview.html"><span class="ico" aria-hidden="true">◇</span>Giới thiệu khóa học</a></nav>';
 
     sidebar.innerHTML = html;
   }
