@@ -119,7 +119,9 @@
   };
 
   VA.ACTIONS = [
-    { id: "water", label: "Tưới nước", icon: "💧", group: "daily",
+    { id: "water_small", label: "Tưới nhẹ · 5 L", icon: "💧", group: "daily", desc:"Dùng chung giới hạn hai lượt tưới mỗi ngày." },
+    { id: "care_fungus", label: "Vệ sinh vườn", icon: "✂️", group: "daily", desc:"Loại bỏ lá bệnh sau khi kiểm tra." },
+    { id: "water", label: "Tưới nước · 15 L", icon: "💧", group: "daily",
       desc: "Dùng 15 L nước trong bể, tăng khoảng 20% độ ẩm đất. Tối đa 2 lần/ngày; tưới khi đất đã đủ ẩm dễ gây úng." },
     { id: "fertilize_organic", label: "Bón hữu cơ", icon: "🍂", group: "daily",
       desc: "Dùng 1 bao: nhả dinh dưỡng chậm trong 4 ngày, tăng mùn giúp giữ ẩm và đệm phân. An toàn, khó gây sốc." },
@@ -131,8 +133,8 @@
       desc: "Miễn phí, 1 lần/ngày: xem chính xác mức sâu bệnh ẩn và tình trạng cây. Giúp phun thuốc đúng lúc, hiệu quả cao hơn." },
     { id: "inspect_soil", label: "Kiểm tra đất", icon: "🪴", group: "daily",
       desc: "8.000đ, mỗi 3 ngày: xem chính xác pH, dinh dưỡng và khuyến nghị xử lý đất." },
-    { id: "pest_control", label: "Phun sinh học", icon: "🌿", group: "daily",
-      desc: "Dùng 1 liều thuốc: giảm sâu bệnh. Nếu vừa kiểm tra cây và phát hiện sớm, hiệu quả ~72%; phun mù chỉ ~42% và tăng tồn dư." },
+    { id: "pest_control", label: "Xử lý sâu sinh học", icon: "🌿", group: "daily",
+      desc: "Kiểm tra trước khi xử lý sâu. Hiệu quả trong game giảm khi sâu đã lan rộng." },
     { id: "shade", label: "Che nắng", icon: "⛱", group: "invest",
       desc: "40.000đ: dựng lưới che 4 ngày, giảm sốc nhiệt và thoát hơi. Đổi lại giảm nhẹ ánh sáng." },
     { id: "drain", label: "Làm rãnh thoát", icon: "〰", group: "invest",

@@ -263,6 +263,8 @@
     var soilDef = VA.SOILS[state.soilType];
     var soil = state.soil, plant = state.plant, flags = state.flags, eff = state.effects, hidden = state.hidden;
 
+    // Ghi nhận ngập trước khi mô phỏng thoát nước cuối ngày.
+    var saturated = soil.moisture > 90 && !flags.drain;
     /* 1) Bốc thoát hơi nước */
     var tempFactor = clamp((w.temp - 8) / 20, 0.55, 1.7);
     var lightFactor = 0.55 + w.light / 22;
@@ -319,7 +321,7 @@
       plant.consecutiveDry = 0;
     }
 
-    var waterlog = soil.moisture > 90;
+    var waterlog = soil.moisture > 90 || saturated;
     if (waterlog) {
       plant.consecutiveWet += 1;
       var wLoss = 2.5 + Math.min(4.5, plant.consecutiveWet * 0.9);
@@ -366,21 +368,21 @@
     if (waterStress || waterlog || nutrientDef || nutrientExcess || w.temp > 34 || w.temp < 18) stressed = true;
 
     /* Sâu hại & bệnh nấm gây hại theo áp lực hiện tại */
-    if (hidden.pest > 45) {
-      var pLoss = (hidden.pest - 45) * 0.02;
+    if (hidden.pest > 30) {
+      var pLoss = (hidden.pest - 30) * 0.031;
       healthLoss += pLoss;
       if (state.phase >= 4) {
-        plant.fruitDamage = clamp(plant.fruitDamage + ((hidden.pest - 45) / 100) * 0.018, 0, 0.85);
+        plant.fruitDamage = clamp(plant.fruitDamage + (Math.max(0,hidden.pest - 45) / 100) * 0.018, 0, 0.85);
       }
       if (hidden.pest > 60) gf *= 0.88;
       noteIssue(state, "pest", 8 + (hidden.pest - 45) * 0.45);
       stressed = true;
     }
-    if (hidden.disease > 45) {
-      var dLoss2 = (hidden.disease - 45) * 0.024;
+    if (hidden.disease > 30) {
+      var dLoss2 = (hidden.disease - 30) * 0.034;
       healthLoss += dLoss2;
       if (state.phase >= 4) {
-        plant.fruitDamage = clamp(plant.fruitDamage + ((hidden.disease - 45) / 100) * 0.02, 0, 0.85);
+        plant.fruitDamage = clamp(plant.fruitDamage + (Math.max(0,hidden.disease - 45) / 100) * 0.02, 0, 0.85);
       }
       if (hidden.disease > 60) gf *= 0.9;
       noteIssue(state, "disease", 8 + (hidden.disease - 45) * 0.5);
@@ -406,6 +408,7 @@
     gf *= 0.7 + (Math.max(0, state.health) / 100) * 0.3;
     if (eff.droughtAdaptDays > 0) gf *= 0.93;
     if (w.type === "heavy") gf *= 0.93;
+    if (!stressed) gf *= 1.09;
     gf = clamp(gf, 0.18, 1.16);
     state.growth = round2(state.growth + gf);
     if (gf < 0.78) noteIssue(state, "slowGrowth", (0.78 - gf) * 10);
@@ -595,24 +598,50 @@
     return { p: p, d: d, level: level };
   }
 
+  function gainFor(state, litres) {
+    var retention = VA.SOILS[state.soilType].retention;
+    return round1((state.flags.pumpBroken ? 15 : 20) * (litres / 15) * (1 + (retention - 0.62) * 0.55));
+  }
+
+  function quote(state,id) {
+    var item = VA.PRICES[id];
+    if (id !== "water") return item;
+    var add = Math.min(item.amount, VA.WATER_CAP - state.inventory.water);
+    return Object.assign({},item,{amount:add, cost:Math.round(item.cost*add/item.amount), label:"Nước (+"+add+" L)"});
+  }
+
   function applyAction(state, id) {
     var pre = precheck(state);
     if (pre) return fail(pre);
     var flags = state.flags, daily = state.daily, eff = state.effects, soil = state.soil, inv = state.inventory, plant = state.plant;
 
     switch (id) {
+      case "care_fungus": {
+        if (state.hidden.inspectedDay !== state.day) return fail("Kiểm tra cây hôm nay trước khi xử lý.");
+        if (state.hidden.disease < 15) return fail("Chưa cần can thiệp.");
+        if (state.day - (state.lastCare || -99) < 4) return fail("Chờ 4 ngày giữa hai lượt vệ sinh.");
+        if (state.money < 12000) return fail("Cần 12.000đ tiền công.");
+        U.spend(state,12000,"actions");
+        state.lastCare = state.day;
+        state.hidden.disease = round1(state.hidden.disease * 0.62);
+        U.decision(state,"Vệ sinh vườn và loại bỏ lá bệnh",12000);
+        U.log(state,"Sau vệ sinh, áp lực nấm còn "+state.hidden.disease+"/100.","info");
+        return ok("Áp lực nấm còn "+state.hidden.disease+"/100. Tiếp tục theo dõi độ ẩm.","success");
+      }
+      case "water_small":
       case "water": {
+        var litres = id === "water_small" ? 5 : 15;
         if (daily.watered >= L.waterPerDay) return fail("Hôm nay đã tưới tối đa " + L.waterPerDay + " lần. Tưới thêm dễ gây úng rễ.");
-        if (inv.water < VA.WATER_PER_IRRIGATION) return fail("Bể chỉ còn " + Math.round(inv.water) + " L nước. Hãy mua thêm nước ở Kho vật tư.");
-        inv.water = round1(inv.water - VA.WATER_PER_IRRIGATION);
-        var gain = flags.pumpBroken ? 15 : 20;
+        if (inv.water < litres) return fail("Bể chỉ còn " + Math.round(inv.water) + " L nước. Hãy mua thêm nước ở Kho vật tư.");
+        inv.water = round1(inv.water - litres);
+        var gain = gainFor(state, litres);
         soil.moisture = round1(clamp(soil.moisture + gain, 0, 100));
         daily.watered += 1;
         flags.waterCount += 1;
-        U.decision(state, "Tưới nước 15 L" + (flags.pumpBroken ? " (bơm yếu)" : ""), 0);
-        var msg = "Đã tưới 15 L nước. Độ ẩm đất: " + Math.round(soil.moisture) + "%.";
+        U.decision(state, "Tưới nước " + litres + " L" + (flags.pumpBroken ? " (bơm yếu)" : ""), 0);
+        var msg = "Đã tưới " + litres + " L nước. Độ ẩm đất: " + Math.round(soil.moisture) + "%.";
         var tone = "success";
-        if (flags.pumpBroken) msg += " Bơm đang hỏng nên đất chỉ nhận 15 điểm độ ẩm.";
+        if (flags.pumpBroken) msg += " Bơm đang hỏng nên hiệu suất giảm 25%.";
         if (soil.moisture > 88) { msg += " Cẩn thận: đất rất ẩm, dễ úng rễ!"; tone = "warn"; }
         U.log(state, "Tưới nước — độ ẩm đất " + Math.round(soil.moisture) + "%.", tone);
         return ok(msg, tone);
@@ -700,7 +729,7 @@
         state.health = round1(clamp(state.health + 3, 0, 100));
         U.decision(state, "Làm giàn & tỉa nhánh", VA.COSTS.prune);
         U.log(state, "Làm giàn & tỉa nhánh: tăng tỷ lệ đậu quả sau này, giảm bệnh nấm, cây thông thoáng hơn.", "success");
-        return ok("Đã làm giàn & tỉa nhánh: tăng tỷ lệ đậu quả, giảm nguy cơ bệnh nấm (bệnh −12) và cây khỏe hơn (+3).", "success");
+        return ok("Đã làm giàn & tỉa nhánh: tăng tỷ lệ đậu quả, áp lực nấm còn " + Math.round(state.hidden.disease) + "/100, sức khỏe " + Math.round(state.health) + "/100.", "success");
       }
       case "lime": {
         if (flags.limeCount >= L.limeSeason) return fail("Đã bón vôi tối đa " + L.limeSeason + " lần trong vụ.");
@@ -721,11 +750,12 @@
         flags.inspectCount += 1;
         state.hidden.inspectedDay = state.day;
         var p = state.hidden.pest, d = state.hidden.disease;
-        var early = p >= 15 || d >= 15;
+        var peak = Math.max(p,d);
+        var early = peak >= 15 && peak <= 25;
         if (early) state.hidden.earlyDetectUntil = state.day + 2;
         var lv = inspectPlantText(state);
         var msg = "Sức khỏe cây " + Math.round(state.health) + "/100 · Sâu hại: " + lv.level(p) + " (" + Math.round(p) + "/100) · Bệnh nấm: " + lv.level(d) + " (" + Math.round(d) + "/100).";
-        if (early) msg += " Đã phát hiện sớm — phun thuốc sinh học lúc này sẽ hiệu quả cao (~72%).";
+        msg += peak > 70 ? " Nguy cơ mất mùa, cần xử lý theo từng đối tượng." : peak > 45 ? " Dịch đang bùng phát." : peak > 25 ? " Dịch đang phát triển." : early ? " Phát hiện sớm, theo dõi sát." : " Tiếp tục quan sát.";
         var tone2 = (p >= 35 || d >= 35) ? "warn" : "info";
         U.decision(state, "Kiểm tra cây (sâu hại " + Math.round(p) + "/100, bệnh " + Math.round(d) + "/100)", 0);
         U.log(state, "Kiểm tra cây: sâu hại " + lv.level(p) + " (" + Math.round(p) + "), bệnh nấm " + lv.level(d) + " (" + Math.round(d) + ").", tone2);
@@ -737,7 +767,8 @@
         U.spend(state, VA.COSTS.inspectSoil, "actions");
         daily.lastInspectSoilDay = state.day;
         state.hidden.soilInspectedDay = state.day;
-        var advice = [];
+        var reserve = Math.floor(soil.nutrients / P[state.phase].nutrientNeed);
+        var advice = ["Dự trữ ước tính " + reserve + " ngày nếu giữ nguyên nhu cầu, chưa tính rửa trôi và phân nhả chậm.", "Tưới 5 L lúc này sẽ đưa ẩm lên khoảng " + Math.min(100,Math.round(soil.moisture+gainFor(state,5))) + "%."];
         if (soil.ph < 5.8) advice.push("Đất chua (pH " + soil.ph.toFixed(2) + ") — nên bón vôi (tăng ~0,45 pH).");
         else if (soil.ph > 7.3) advice.push("Đất hơi kiềm (pH " + soil.ph.toFixed(2) + ") — hạn chế bón vôi, hấp thu kém hơn.");
         else advice.push("pH " + soil.ph.toFixed(2) + " nằm trong vùng thuận lợi (6,0–7,2).");
@@ -754,38 +785,21 @@
       case "pest_control": {
         if (state.day - daily.lastSprayDay < L.pestGapDays) return fail("Cần cách " + L.pestGapDays + " ngày giữa hai lần phun (lần trước: ngày " + daily.lastSprayDay + ").");
         if (inv.pesticide < 1) return fail("Không còn thuốc sinh học trong kho. Hãy mua ở Kho vật tư.");
-        var earlyDetect = state.hidden.inspectedDay >= state.day - 2 && (state.hidden.pest >= 15 || state.hidden.disease >= 15);
-        var factor = earlyDetect ? 0.72 : 0.42;
-        var p0 = state.hidden.pest, d0 = state.hidden.disease;
-        if (p0 < 10 && d0 < 10) {
-          inv.pesticide -= 1;
-          daily.lastSprayDay = state.day;
-          flags.sprays += 1;
-          addResidue(state, 1);
-          U.decision(state, "Phun sinh học khi chưa có sâu bệnh đáng kể — lãng phí, tăng tồn dư", 0);
-          U.log(state, "Phun thuốc khi cây chưa có sâu bệnh đáng kể: lãng phí 1 liều và tăng tồn dư.", "warn");
-          return ok("Cây chưa có sâu bệnh đáng kể — lần phun này lãng phí 1 liều thuốc và làm tăng tồn dư (giảm phẩm cấp quả).", "warn");
-        }
-        inv.pesticide -= 1;
+        var p0 = state.hidden.pest;
+        if (state.hidden.inspectedDay < state.day - 2) return fail("Hãy kiểm tra cây để xác định đối tượng trước khi xử lý.");
+        if (p0 < 15) return fail("Áp lực sâu thấp. Theo dõi thêm, giữ lại vật tư.");
+        var factor = p0 <= 25 ? 0.72 : p0 <= 45 ? 0.60 : p0 <= 70 ? 0.48 : 0.32;
+        if (flags.sprays >= 4) factor *= 0.75;
+        inv.pesticide--;
         daily.lastSprayDay = state.day;
-        flags.sprays += 1;
-        var p1 = round1(clamp(p0 * (1 - factor), 0, 100));
-        var d1 = round1(clamp(d0 * (1 - factor * 0.9), 0, 100));
-        state.hidden.pest = p1;
-        state.hidden.disease = d1;
-        state.hidden.earlyDetectUntil = 0;
-        if (!earlyDetect) addResidue(state, 1);
-        if (flags.sprays > 4) {
-          addResidue(state, 1);
-          state.health = round1(clamp(state.health - 2, 0, 100));
-        }
-        var msg = earlyDetect
-          ? "Phun sinh học đúng lúc (đã kiểm tra cây): hiệu quả ~72% — sâu hại " + Math.round(p0) + " → " + Math.round(p1) + ", bệnh nấm " + Math.round(d0) + " → " + Math.round(d1) + ". Không tăng tồn dư."
-          : "Phun sinh học khi chưa kiểm tra cây: hiệu quả thấp ~42% — sâu hại " + Math.round(p0) + " → " + Math.round(p1) + ", bệnh nấm " + Math.round(d0) + " → " + Math.round(d1) + ". Thuốc một phần bị lãng phí và tăng tồn dư.";
-        if (flags.sprays > 4) msg += " Đã phun quá 4 lần: sâu hại kháng thuốc, cây bị ức chế nhẹ (−2 sức khỏe) và tăng tồn dư.";
-        var tone3 = earlyDetect ? "success" : "warn";
-        U.decision(state, "Phun sinh học (" + (earlyDetect ? "phát hiện sớm ~72%" : "chưa kiểm tra cây ~42%") + ")", 0);
-        U.log(state, "Phun sinh học: sâu hại " + Math.round(p0) + " → " + Math.round(p1) + ", bệnh " + Math.round(d0) + " → " + Math.round(d1) + ".", tone3);
+        flags.sprays++;
+        if (flags.sprays > 4) addResidue(state, 1);
+        state.hidden.pest = round1(p0 * (1-factor));
+        var tone3 = state.hidden.pest >= 35 ? "warn" : "success";
+        var msg = "Sâu hại " + Math.round(p0) + " → " + Math.round(state.hidden.pest) + "/100. Biện pháp này không trị nấm.";
+        if (flags.sprays > 4) msg += " Lạm dụng làm giảm hiệu quả và tăng điểm rủi ro.";
+        U.decision(state, msg, 0);
+        U.log(state, msg, tone3);
         return ok(msg, tone3);
       }
       case "harvest": {
@@ -807,7 +821,7 @@
 
   function buySupply(state, itemId) {
     if (!state || state.status !== "active") return fail("Vụ mùa đã kết thúc.");
-    var item = VA.PRICES[itemId];
+    var item = quote(state,itemId);
     if (!item) return fail("Mặt hàng không hợp lệ.");
     if (state.money < item.cost) return fail("Không đủ tiền mua " + item.label + " (" + U.fmtMoney(item.cost) + ").");
     if (itemId === "water") {
@@ -1111,7 +1125,7 @@
           if (st.issues.drought.days > 0) parts.push("cây thiếu nước làm giảm sức chống chịu");
           return parts.join("; ") + ".";
         },
-        fix: "Kiểm tra cây 1–2 lần mỗi tuần (miễn phí); khi phát hiện sớm hãy phun thuốc sinh học ngay (~72% hiệu quả), tránh phun mù."
+        fix: "Kiểm tra cây 1–2 lần mỗi tuần (miễn phí); xác định loại sâu và mức độ trước khi xử lý."
       },
       disease: {
         title: VA.ISSUE_LABELS.disease,
@@ -1127,7 +1141,7 @@
           if (!parts.length) parts.push("mưa ẩm kéo dài liên tiếp");
           return parts.join("; ") + ".";
         },
-        fix: "Làm rãnh thoát nước, phủ gốc, làm giàn & tỉa nhánh ở giai đoạn thân lá; bón vôi nếu đất chua; phun sinh học khi bệnh mới xuất hiện."
+        fix: "Làm rãnh thoát nước, phủ gốc, làm giàn & tỉa nhánh ở giai đoạn thân lá; bón vôi nếu đất chua; kiểm tra cây rồi vệ sinh vườn khi cần."
       },
       overripe: {
         title: VA.ISSUE_LABELS.overripe,
@@ -1193,7 +1207,7 @@
         damageText: "Mỗi lần tồn dư trừ khoảng 6 điểm chất lượng và hạ phẩm cấp quả.",
         direct: "Bạn phun " + flags.sprays + " lần thuốc bảo vệ thực vật, trong đó " + flags.residue + " lần phun mù (chưa kiểm tra cây) hoặc phun hóa học/quá nhiều lần: dư lượng thuốc còn trên quả.",
         indirect: "Bạn phun khi chưa kiểm tra cây nên không biết đúng đối tượng, hoặc phun quá 4 lần khiến thuốc tích tụ.",
-        fix: "Kiểm tra cây trước khi phun để đạt hiệu quả ~72% và không tăng tồn dư; ưu tiên biện pháp thủ công/sinh học, không phun quá 4 lần.",
+        fix: "Kiểm tra cây trước khi phun để xác định đúng đối tượng; ưu tiên biện pháp thủ công/sinh học, không phun quá 4 lần.",
         sort: itR.impact
       });
     }
@@ -1236,11 +1250,11 @@
     /* Điểm mạnh */
     var strengths = [];
     var avgHealth = result.avgHealth;
-    if (avgHealth >= 80) strengths.push("Cây luôn khỏe mạnh (sức khỏe trung bình " + avgHealth + "/100).");
+    if (result.harvested && avgHealth >= 80 && state.health >= 70) strengths.push("Cây khỏe khi thu hoạch (sức khỏe trung bình " + avgHealth + "/100).");
     if (issues.drought.days === 0) strengths.push("Chưa từng để đất thiếu nước dưới ngưỡng an toàn.");
     if (issues.waterlog.days === 0) strengths.push("Không để đất ngập úng ngày nào.");
     if (issues.pest.days === 0 && issues.disease.days === 0) strengths.push("Kiểm soát tốt sâu bệnh trong suốt vụ.");
-    if (flags.sprays === 0) strengths.push("Không phun thuốc bảo vệ thực vật — quả sạch tồn dư.");
+    if (result.harvested && flags.sprays === 0 && !flags.residue && !issues.pest.days && !issues.disease.days) strengths.push("Kiểm soát dịch hại mà không dùng lượt phun trong mô phỏng.");
     if (flags.drain) strengths.push("Đầu tư rãnh thoát nước giúp phòng úng bền vững.");
     if (flags.trellis) strengths.push("Làm giàn & tỉa nhánh giúp tăng tỷ lệ đậu quả và giảm bệnh.");
     if (result.harvested && result.ripeness >= 85 && result.ripeness <= 100 && result.overripeDays === 0) strengths.push("Thu hoạch đúng độ chín (" + result.ripeness + "%) — tối ưu năng suất và phẩm cấp.");
@@ -1270,7 +1284,7 @@
     if (soil.nutrients > 85) out.push({ tone: "warn", text: "Dinh dưỡng vượt 85/100: nguy cơ thừa phân, sốc rễ và thu hút sâu hại." });
 
     if (inspectedRecently && hidden.pest >= 15) {
-      out.push({ tone: hidden.pest >= 55 ? "danger" : "warn", text: "Sâu hại mức " + Math.round(hidden.pest) + "/100 (" + (hidden.pest >= 35 ? "cao" : "đáng lưu ý") + ") — phun sinh học lúc này hiệu quả cao (~72%)." });
+      out.push({ tone: hidden.pest >= 55 ? "danger" : "warn", text: "Sâu hại mức " + Math.round(hidden.pest) + "/100 (" + (hidden.pest >= 35 ? "cao" : "đáng lưu ý") + ") — kiểm tra lá và chọn biện pháp phù hợp với sâu." });
     } else if (hidden.pest >= 40) {
       out.push({ tone: hidden.pest >= 60 ? "danger" : "warn", text: "Cây có dấu hiệu bị sâu hại tấn công (lá bị cắn, quả có vết đục) — nên kiểm tra cây để xác định mức độ." });
     }
@@ -1339,6 +1353,9 @@
   function statusEffects(state) {
     var out = [], w = state.weather[state.day - 1] || {}, soil = state.soil, phase = P[state.phase], eff = state.effects;
     if (state.status === "ended" && state.result && state.result.reason === "dead") { out.push({ id: "dead", label: "Cây đã chết", tone: "danger" }); return out; }
+    if (state.hidden.pest >= 30) out.push({id:"pest",label:"Dấu sâu hại",tone:"warn"});
+    if (state.hidden.disease >= 30) out.push({id:"fungus",label:"Dấu bệnh nấm",tone:"warn"});
+    if (state.health < 55) out.push({id:"weak",label:"Cây suy yếu",tone:"danger"});
     if (soil.moisture < phase.minMoisture) out.push({ id: "drought", label: "Thiếu nước", tone: soil.moisture < phase.minMoisture * 0.72 ? "danger" : "warn" });
     if (soil.moisture > 90) out.push({ id: "waterlog", label: "Ngập úng", tone: "danger" });
     if (soil.nutrients < 24) out.push({ id: "nutrientDef", label: "Thiếu dinh dưỡng", tone: "warn" });
@@ -1362,11 +1379,21 @@
     var flags = state.flags, daily = state.daily, eff = state.effects, soil = state.soil, inv = state.inventory, plant = state.plant;
 
     switch (id) {
+      case "care_fungus":
+        note = "12.000đ · giảm áp lực nấm · cách 4 ngày";
+        if (state.hidden.inspectedDay !== state.day) reason = "Kiểm tra cây hôm nay trước";
+        else if (state.hidden.disease < 15) reason = "Áp lực nấm thấp";
+        else if (state.day - (state.lastCare || -99) < 4) reason = "Chờ đến ngày " + (state.lastCare+4);
+        else if (state.money < 12000) reason = "Thiếu tiền công";
+        disabled = !!reason;
+        break;
+      case "water_small":
       case "water":
+        var litres = id === "water_small" ? 5 : 15;
         if (daily.watered >= L.waterPerDay) { disabled = true; reason = "Đã tưới tối đa " + L.waterPerDay + " lần hôm nay"; }
-        else if (inv.water < VA.WATER_PER_IRRIGATION) { disabled = true; reason = "Hết nước trong bể — mua thêm ở Kho vật tư"; }
+        else if (inv.water < litres) { disabled = true; reason = "Còn " + inv.water + " L · cần " + litres + " L cho lượt này"; }
         else {
-          var gain = flags.pumpBroken ? 15 : 20;
+          var gain = gainFor(state, litres);
           note = "Bể còn " + Math.round(inv.water) + " L · đã tưới " + daily.watered + "/" + L.waterPerDay + " · đất +" + gain + "% ẩm";
           if (soil.moisture >= 88) note += " · đất đã rất ẩm!";
         }
@@ -1399,13 +1426,14 @@
       case "inspect_soil":
         if (state.day - daily.lastInspectSoilDay < L.inspectSoilGapDays) { disabled = true; reason = "Còn " + (L.inspectSoilGapDays - (state.day - daily.lastInspectSoilDay)) + " ngày nữa mới kiểm tra đất lại"; }
         else if (state.money < VA.COSTS.inspectSoil) { disabled = true; reason = "Không đủ tiền (" + U.fmtMoney(VA.COSTS.inspectSoil) + ")"; }
-        else note = U.fmtMoney(VA.COSTS.inspectSoil) + " · xem pH, dinh dưỡng và khuyến nghị";
+        else note = U.fmtMoney(VA.COSTS.inspectSoil) + " · ước tính dự trữ và dự báo ẩm sau tưới";
         break;
       case "pest_control":
         var earlyOk = state.hidden.inspectedDay >= state.day - 2;
         if (state.day - daily.lastSprayDay < L.pestGapDays) { disabled = true; reason = "Cần cách " + (L.pestGapDays - (state.day - daily.lastSprayDay)) + " ngày nữa"; }
         else if (inv.pesticide < 1) { disabled = true; reason = "Hết thuốc sinh học — mua ở Kho vật tư"; }
-        else note = "Kho: " + inv.pesticide + " liều · " + (earlyOk ? "đã kiểm tra cây gần đây → hiệu quả ~72%" : "chưa kiểm tra cây gần đây → hiệu quả thấp ~42%, tăng tồn dư");
+        else if (!earlyOk || state.hidden.pest < 15) { disabled = true; reason = earlyOk ? "Áp lực sâu thấp" : "Kiểm tra cây trước"; }
+        else note = "Kho: " + inv.pesticide + " liều · chỉ tác động lên sâu";
         break;
       case "shade":
         if (eff.shadeDays > 0) { disabled = true; reason = "Lưới che còn hiệu lực " + eff.shadeDays + " ngày"; }
@@ -1486,6 +1514,7 @@
   /* ---------------- Xuất API ---------------- */
 
   VA.Sim = {
+    quote: quote,
     generateWeather: generateWeather,
     createSeason: createSeason,
     beginDay: beginDay,

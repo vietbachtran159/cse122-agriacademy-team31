@@ -69,14 +69,14 @@
       '<p class="va-hero__lead">Bạn có <strong>' + fmt(VA.START_MONEY) + "</strong> vốn. Chọn đất, gieo hạt (phí giống " + fmt(VA.SEED_COST) +
       ") rồi chăm cây qua từng ngày: cân đối nước – dinh dưỡng – đất, theo dõi thời tiết, xử lý sâu bệnh và sự kiện để thu hoạch quả chín chất lượng cao có lãi.</p>" +
       '<ul class="va-hero__list">' +
-      "<li><strong>6 giai đoạn</strong>: Gieo hạt &amp; nảy mầm (ngày 1–7) → Cây con (8–18) → Thân &amp; lá (19–32) → Ra hoa (33–42) → Đậu quả (43–55) → Quả chín &amp; thu hoạch (56–70).</li>" +
+      "<li><strong>6 giai đoạn dự kiến</strong>: Gieo hạt &amp; nảy mầm (ngày 1–7) → Cây con (8–18) → Thân &amp; lá (19–32) → Ra hoa (33–42) → Đậu quả (43–55) → Quả chín &amp; thu hoạch (56–70).</li>" +
       "<li><strong>Thu hoạch chủ động</strong>: quả chín từ 60% đã hái được; chín 85–100% cho phẩm cấp và giá bán tốt nhất. Quá ngày 70 vụ mùa tự kết thúc theo đúng thực trạng.</li>" +
       "<li><strong>Mọi lựa chọn đều có giá</strong>: hành động tốn tiền hoặc tài nguyên, có giới hạn và tác dụng phụ. Không có cách nào luôn thắng.</li>" +
       "<li><strong>Truy vết nguyên nhân</strong>: cuối vụ bạn thấy rõ vấn đề nào xảy ra ngày nào, thiệt hại bao nhiêu, do quyết định nào và cách khắc phục cho vụ sau.</li>" +
       "</ul>" +
       "</div>" +
       '<div class="va-hero__side">' +
-      '<div class="va-hero__note"><strong>Tiến độ được lưu tự động</strong> trên trình duyệt này (khóa riêng <code>' + esc(VA.SAVE_KEY) + "</code>). Bạn có thể đóng trang và quay lại chăm tiếp.</div>" +
+      '<div class="va-hero__note"><strong>Một luống giả định 10 m² · 70 ngày mô phỏng rút gọn.</strong> Các mức nước, chi phí và hiệu quả là thông số trò chơi. Tiến độ được lưu tự động trên trình duyệt này (khóa riêng <code>' + esc(VA.SAVE_KEY) + "</code>). Bạn có thể đóng trang và quay lại chăm tiếp.</div>" +
       (info.stats && info.stats.seasons ? '<div class="va-hero__stats"><span><b>' + info.stats.seasons + "</b> vụ đã chơi</span><span><b>" + info.stats.harvests +
         "</b> vụ thu hoạch</span><span><b>" + esc(fmtSigned(info.stats.bestProfit)) + "</b> lãi cao nhất</span></div>" : "") +
       "</div>" +
@@ -193,7 +193,7 @@
       '<span class="va-top__sub">Còn ' + (VA.MAX_DAY - state.day) + " ngày</span></div>" +
       '<div class="va-top__cell"><span class="va-top__k">Giai đoạn</span>' +
       '<strong class="va-top__v va-top__v--sm">' + (state.phase + 1) + "/" + VA.PHASES.length + " · " + esc(phase.name) + "</strong>" +
-      '<span class="va-top__sub">' + esc(phase.window) + "</span></div>" +
+      '<span class="va-top__sub">' + esc(VA.Field.timing(state)) + "</span></div>" +
       '<div class="va-top__cell"><span class="va-top__k">Thời tiết hôm nay</span>' +
       '<strong class="va-top__v va-top__v--sm">' + weatherLabel(w) + " · " + Math.round(w.temp) + "°C</strong>" +
       '<span class="va-top__sub">' + (w.rain > 0 ? "Mưa " + Math.round(w.rain) + " mm" : "Không mưa") + " · ánh sáng " + Math.round(w.light) + "/12</span></div>" +
@@ -217,7 +217,7 @@
       '<div class="va-quick"><span class="va-quick__k">' + esc(prog.label) + '</span><strong class="va-quick__v">' + prog.pct + "%</strong>" + bar(prog.pct, "ok") + "</div>" +
       "</div>";
     html += '<div class="va-plant__facts">' +
-      '<span><b>' + esc(phase.window) + "</b></span>" +
+      '<span><b>' + esc(VA.Field.timing(state)) + "</b></span>" +
       (state.phase >= 4 ? '<span>Số quả đã đậu: <b>' + plant.fruitCount + "</b></span>" : "") +
       (state.phase === 5 ? '<span>Độ chín: <b>' + U.round1(plant.ripeness) + "%</b></span>" : "") +
       (plant.fruitDamage > 0 ? '<span>Tổn thương quả: <b>' + Math.round(plant.fruitDamage * 100) + "%</b></span>" : "") +
@@ -229,7 +229,7 @@
 
   function statusChips(state) {
     var list = Sim.statusEffects(state);
-    if (!list.length) return '<span class="badge badge--success">Cây khỏe, không có dấu hiệu bất thường</span>';
+    if (!list.length) return '<span class="badge badge--success">Chưa thấy dấu hiệu bất thường</span>';
     return list.map(function (it) { return badge(it.label, toneKind(it.tone)); }).join("");
   }
 
@@ -332,7 +332,7 @@
   function investModalBody(state) {
     var list = VA.ACTIONS.filter(function (a) { return a.group === "invest"; });
     return '<div class="va-invest">' +
-      '<p class="small muted va-invest__lead">Mỗi khoản đầu tư chỉ mua một lần trong vụ (trừ lưới che nắng có thời hạn), tốn tiền một lần và có tác dụng nhiều ngày. Số dư trong ví: <b>' + fmt(state.money) + "</b>.</p>" +
+      '<p class="small muted va-invest__lead">Rãnh và giàn dùng cả vụ. Che nắng có thời hạn, bón vôi theo giới hạn lượt. Số dư trong ví: <b>' + fmt(state.money) + "</b>.</p>" +
       '<div class="va-actions__grid">' + list.map(function (a) { return actionButton(state, a); }).join("") + "</div>" +
       "</div>";
   }
@@ -397,7 +397,7 @@
       '<div class="va-card-head"><h3>Kho vật tư</h3><span class="small muted">Nước trong bể: <b>' + Math.round(inv.water) + " / " + VA.WATER_CAP + " L</b></span></div>" +
       '<div class="va-shop__grid">';
     VA.SHOP_ORDER.forEach(function (id) {
-      var p = VA.PRICES[id];
+      var p = Sim.quote(state,id);
       var stock;
       if (id === "water") stock = "Trong bể: " + Math.round(inv.water) + " L";
       else stock = "Trong kho: " + Math.floor(inv[id] || 0);
@@ -461,10 +461,11 @@
       '<strong>Ngày ' + state.day + "/" + VA.MAX_DAY + ".</strong> " +
       (pending ? "Bạn cần xử lý sự kiện đang chờ trước khi qua ngày." :
         lastDay ? "Hôm nay là ngày cuối cùng của vụ. Qua ngày sẽ kết thúc vụ và tổng kết theo đúng độ chín thực tế." :
-        "Hãy chăm cây thỏa đáng rồi qua ngày. Mỗi ngày trôi qua chỉ một lần và không quay lại được.") +
+        "Đi nhanh sẽ dừng khi có rủi ro, sự kiện, chuyển giai đoạn hoặc có thể thu hoạch.") +
       "</div>" +
       '<div class="va-footbar__btns">' +
       '<button type="button" class="btn btn--ghost btn--sm" data-act="abandon">Bỏ vụ, chọn đất khác</button>' +
+      (!pending && !lastDay ? '<button type="button" class="btn btn--ghost btn--sm" data-act="skip3">+3 ngày</button><button type="button" class="btn btn--ghost btn--sm" data-act="skipEvent">Tới sự kiện</button>' : '') +
       '<button type="button" class="btn btn--primary btn--lg" data-act="advance"' + (pending ? " disabled" : "") + ">" + esc(label) + "</button>" +
       "</div>";
   }
@@ -578,14 +579,14 @@
 
     var pages = '<div class="va-note__pages va-note__pages--result">' +
       '<div class="va-note__page-head">' +
-      '<div><span class="va-note__kicker">Tổng kết vụ mùa · Ngày ' + (r.harvestDay || state.day) + "/" + VA.MAX_DAY + " · Đất " + soilDef.icon + " " + esc(soilDef.name) + "</span>" +
+      '<div><span class="va-note__kicker">Tổng kết vụ mùa · Ngày ' + (r.harvestDay || state.day) + "/" + VA.MAX_DAY + " · Đất " + soilDef.icon + " " + esc(soilDef.name) + " · Thực hành " + (state.practice || []).filter(Boolean).length + "/6</span>" +
       '<p class="small muted va-note__lead">Doanh thu ' + fmt(r.revenue || 0) + " − Chi phí " + fmt(r.costs.total) + " = <strong>" + fmtSigned(r.profit) + "</strong></p></div>" +
       '<button type="button" class="va-note__fold" data-note-close>↺ Gập sổ</button>' +
       "</div>" +
       '<div class="va-note__paper">' +
       '<div class="va-kpi-grid va-kpi-grid--result">' +
       '<div class="va-kpi"><span>Tổng sản lượng</span><b>' + (r.yieldKg || 0) + " kg</b></div>" +
-      '<div class="va-kpi"><span>Số quả thu được</span><b>' + (r.harvested ? Math.round(r.marketableFruits) + " / " + r.fruitCount + " quả" : (r.fruitCount || 0) + " quả đậu") + "</b></div>" +
+      '<div class="va-kpi"><span>Quả thu / đã đậu</span><b>' + (r.harvested ? Math.round(r.marketableFruits) + " / " + r.fruitCount + " quả" : "0 / " + (r.fruitCount || 0) + " quả") + "</b></div>" +
       '<div class="va-kpi"><span>Tỷ lệ loại A</span><b>' + (r.gradeA || 0) + "%</b></div>" +
       '<div class="va-kpi"><span>Điểm chất lượng</span><b>' + (r.qualityScore || 0) + "/100</b></div>" +
       '<div class="va-kpi"><span>Giá bán bình quân</span><b>' + (r.pricePerKg ? fmt(r.pricePerKg) + "/kg" : "—") + "</b></div>" +
@@ -672,15 +673,15 @@
     return '<div class="va-help">' +
       "<h3>Mục tiêu</h3><p>Chăm cây cà chua từ hạt (ngày 1) đến khi thu hoạch trong tối đa 70 ngày, sao cho <strong>lợi nhuận = doanh thu − tổng chi phí</strong> cao nhất và quả đạt phẩm cấp tốt.</p>" +
       "<h3>Mỗi ngày bạn có thể</h3><ul>" +
-      "<li><strong>Tưới</strong> tối đa 2 lần/ngày (15 L/lần → +20% độ ẩm; bơm hỏng chỉ +15%).</li>" +
+      "<li><strong>Tưới</strong> tối đa 2 lần/ngày (5 hoặc 15 L/lượt, hiệu quả theo đất và tình trạng bơm).</li>" +
       "<li><strong>Bón phân</strong>: hữu cơ nhả chậm 3 điểm/ngày trong 4 ngày, tăng độ mùn; NPK cấp nhanh +24 nhưng gây sốc rễ (−6 sức khỏe) nếu đất khô (&lt; 38%) và làm pH giảm nhẹ. Bón thừa (&gt; 85 dinh dưỡng) làm cây sốc và hút sâu.</li>" +
       "<li><strong>Phủ gốc</strong> giảm ~42% bốc hơi trong 6 ngày.</li>" +
-      "<li><strong>Kiểm tra cây</strong> miễn phí 1 lần/ngày: xem chính xác sâu hại/bệnh nấm ẩn. <strong>Phun sinh học</strong> ngay sau khi kiểm tra cho hiệu quả ~72% và không tăng tồn dư; phun mù chỉ ~42% và làm tăng tồn dư (giảm phẩm cấp). Phun quá 4 lần làm sâu kháng thuốc.</li>" +
+      "<li><strong>Kiểm tra cây</strong> miễn phí 1 lần/ngày: xem chính xác sâu hại/bệnh nấm ẩn. <strong>Xử lý sâu</strong> sau kiểm tra. Vệ sinh vườn giúp giảm áp lực nấm riêng. Các mức hiệu quả chỉ dùng trong game.</li>" +
       "<li><strong>Đầu tư dài hạn</strong>: rãnh thoát nước (cả vụ), giàn &amp; tỉa nhánh (giai đoạn thân lá/ra hoa), lưới che nắng (4 ngày), bón vôi (pH +0,45).</li>" +
       "<li><strong>Kho vật tư</strong>: mua nước, phân, thuốc, màng phủ bằng tiền trong ví. Hết tiền là hết đường xoay xở!</li>" +
       "</ul>" +
       "<h3>Giai đoạn &amp; thu hoạch</h3><ul>" +
-      "<li>Cây đi tuần tự 6 giai đoạn: Gieo hạt &amp; nảy mầm (ngày 1–7) → Cây con (8–18) → Thân &amp; lá (19–32) → Ra hoa (33–42) → Đậu quả (43–55) → Quả chín (56–70). Cây chỉ chuyển giai đoạn khi đủ tăng trưởng và sức khỏe ≥ 20.</li>" +
+      "<li>Cây đi tuần tự 6 giai đoạn dự kiến (có thể chậm nếu cây bị stress): Gieo hạt &amp; nảy mầm (ngày 1–7) → Cây con (8–18) → Thân &amp; lá (19–32) → Ra hoa (33–42) → Đậu quả (43–55) → Quả chín (56–70). Cây chỉ chuyển giai đoạn khi đủ tăng trưởng và sức khỏe ≥ 20.</li>" +
       "<li>Thu hoạch được khi quả chín ≥ 60%. Chín 85–100% cho hệ số giá và phẩm cấp cao nhất; để chín 100% rồi qua thêm ngày sẽ thành quả <strong>quá chín</strong> (mất giá, rụng quả, chất lượng giảm).</li>" +
       "<li>Đến hết ngày 70 vụ mùa tự kết thúc: nếu quả đủ chín ≥ 60% sẽ thu hoạch đúng hạn; nếu chưa đủ chín thì tổng kết trung thực theo hiện trạng (chỉ có thể bán xanh với giá 28% giá chuẩn nếu cây đã có quả).</li>" +
       "</ul>" +

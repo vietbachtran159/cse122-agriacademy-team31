@@ -42,12 +42,12 @@
   /* ---------- Lưu & vòng đời ---------- */
 
   function save() {
-    if (state) Save.saveCurrent(state);
+    if (state && !Save.saveCurrent(state)) notify("warn","Không lưu được","Kiểm tra dung lượng trình duyệt trước khi thoát.");
   }
 
   function ensureRecorded() {
     if (state && state.status === "ended" && state.result && !state.result.recorded) {
-      Save.recordResult(state, state.result);
+      if (!Save.recordResult(state, state.result)) notify("warn","Chưa lưu được kết quả","Kiểm tra dung lượng trình duyệt trước khi thoát.");
     } else if (state) {
       save();
     }
@@ -60,8 +60,7 @@
   function afterChange() {
     if (!state) { render(); return; }
     if (state.status !== "active") {
-      if (state.result && !state.result.recorded) Save.recordResult(state, state.result);
-      else save();
+      ensureRecorded();
       render();
       return;
     }
@@ -95,7 +94,8 @@
       '<span class="va-plant__badge va-plant__badge--health badge badge--' + healthTone + '">' +
       Agri.esc("Sức khỏe " + Math.round(state.health) + "%") + "</span>";
     $("va-plant-ribbon").innerHTML = UI.statusChips(state);
-    $("va-plant-body").innerHTML = UI.plantBody(state);
+    $("va-plant-body").innerHTML = UI.plantBody(state) + VA.Field.panel(state);
+    VA.Field.paint(state,img);
     $("va-event-banner").innerHTML = UI.eventBanner(state);
     $("va-env").innerHTML = UI.envArea(state);
     $("va-actions").innerHTML = UI.actionsArea(state);
@@ -364,12 +364,12 @@
   function startSeason(soilType) {
     if (!VA.SOILS[soilType]) return;
     state = Sim.createSeason({ soilType: soilType });
-    Save.saveCurrent(state);
+    save();
     skeletonMounted = false;
     currentVisualIdx = -1;
     shownPendingKey = null;
     render();
-    notify("success", "Đã gieo hạt!", "Vụ cà chua trên đất " + VA.SOILS[soilType].name + " bắt đầu. Ngày 1/" + VA.MAX_DAY + " — hãy chăm cây thật tốt nhé.");
+    notify("success", "Đã gieo hạt!", "Vụ cà chua trên " + VA.SOILS[soilType].name.toLowerCase() + " bắt đầu. Ngày 1/" + VA.MAX_DAY + " — hãy chăm cây thật tốt nhé.");
     scrollTop();
   }
 
@@ -393,6 +393,11 @@
     var t = event.target;
     if (!t || !t.closest) return;
 
+    var field = t.closest("[data-field]");
+    if (field && state && state.status === "active" && !state.events.pending) {
+      VA.Field.open(state,afterChange);
+      return;
+    }
     var soilBtn = t.closest("[data-start-soil]");
     if (soilBtn) { startSeason(soilBtn.getAttribute("data-start-soil")); return; }
 
@@ -432,6 +437,13 @@
     var ctlBtn = t.closest("[data-act]");
     if (ctlBtn) {
       var cmd = ctlBtn.getAttribute("data-act");
+      if (cmd === "skip3" || cmd === "skipEvent") {
+        if (!state || state.status !== "active" || state.events.pending) return;
+        var summary = VA.Field.skip(state,cmd === "skip3" ? 3 : VA.MAX_DAY);
+        afterChange();
+        if (!state.events.pending) notify("info","Đã đi " + summary.days + " ngày",summary.reason);
+        return;
+      }
       if (cmd === "advance") { openAdvanceConfirm(); }
       else if (cmd === "open-event") { openEventModal(); }
       else if (cmd === "abandon") { abandonSeason(); }
@@ -458,7 +470,7 @@
 
     state = Save.loadCurrent();
     if (state && state.status === "ended" && state.result && !state.result.recorded) {
-      Save.recordResult(state, state.result);
+      if (!Save.recordResult(state, state.result)) notify("warn","Chưa lưu được kết quả","Kiểm tra dung lượng trình duyệt trước khi thoát.");
     }
     if (state && state.status === "active") {
       startView();

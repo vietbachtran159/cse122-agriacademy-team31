@@ -123,7 +123,7 @@
           desc: "Mua 60 L nước bổ sung vào bể ngay trong ngày.",
           disabled: function (state) {
             if (state.money < 30000) return "Không đủ tiền";
-            if (state.inventory.water >= VA.WATER_CAP) return "Bể đã đầy";
+            if (VA.WATER_CAP - state.inventory.water < 60) return "Bể thiếu chỗ cho 60 L. Mua theo dung tích còn trống ở kho sau sự kiện.";
             return "";
           },
           apply: function (state) {
@@ -332,7 +332,7 @@
         },
         {
           id: "expert", label: "Thuê kỹ thuật viên xử lý", cost: 65000,
-          desc: "Giảm mạnh sâu hại (−55), không để lại tồn dư.",
+          desc: "Giảm mạnh sâu hại (−55), không cộng điểm tồn dư trong game.",
           disabled: function (state) { return state.money < 65000 ? "Không đủ tiền" : ""; },
           apply: function (state) {
             U.spend(state, 65000, "events");
@@ -446,7 +446,7 @@
         },
         {
           id: "bio_fungicide", label: "Phun nấm sinh học", cost: 50000,
-          desc: "Giảm mạnh bệnh nấm (−42), không để lại tồn dư hóa học.",
+          desc: "Giảm mạnh bệnh nấm (−42), không cộng điểm tồn dư trong game hóa học.",
           disabled: function (state) { return state.money < 50000 ? "Không đủ tiền" : ""; },
           apply: function (state) {
             U.spend(state, 50000, "events");
@@ -626,7 +626,7 @@
       choices: [
         {
           id: "side_dress", label: "Bón thúc nhẹ (dùng 1 gói NPK)", cost: 0,
-          desc: "Cây hấp thu tốt hơn trong thời tiết đẹp: +12 dinh dưỡng, +3 sức khỏe.",
+          desc: "Cây hấp thu tốt hơn trong thời tiết đẹp: +12 dinh dưỡng, hồi tối đa 3 điểm sức khỏe.",
           disabled: function (state) {
             if (state.inventory.npk < 1) return "Không có NPK trong kho";
             if (state.soil.nutrients > 80) return "Đất đã quá giàu dinh dưỡng";
@@ -643,7 +643,7 @@
         },
         {
           id: "mulch_use", label: "Phủ gốc giữ ẩm (dùng 1 bó màng phủ)", cost: 0,
-          desc: "Tận dụng ngày đẹp để phủ gốc: giữ ẩm 6 ngày, +2 sức khỏe.",
+          desc: "Tận dụng ngày đẹp để phủ gốc: giữ ẩm 6 ngày, hồi tối đa 2 điểm sức khỏe.",
           disabled: function (state) {
             if (state.inventory.mulch < 1) return "Không có màng phủ trong kho";
             if (state.effects.mulchDays > 0) return "Gốc đã được phủ";
@@ -660,12 +660,12 @@
         },
         {
           id: "rest", label: "Để cây nghỉ ngơi, quan sát vườn", cost: 0,
-          desc: "Miễn phí: +3 sức khỏe nhờ cây được thư giãn, không tốn vật tư.",
+          desc: "Miễn phí: hồi tối đa 3 điểm sức khỏe nếu cây chưa đạt 100%, không tốn vật tư.",
           disabled: function () { return ""; },
           apply: function (state) {
             state.health = clamp(state.health + 3, 0, 100);
             U.decision(state, "Để cây nghỉ ngơi trong ngày đẹp trời", 0);
-            return { text: "Cây được nghỉ ngơi, sức khỏe cải thiện nhẹ.", tone: "success" };
+            return { text: "Sức khỏe sau khi nghỉ: " + Math.round(state.health) + "/100.", tone: "success" };
           }
         }
       ]

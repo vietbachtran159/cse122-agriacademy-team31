@@ -626,3 +626,22 @@
   .va-note.is-open .va-note__pages { animation: none; }
   .va-note.is-open .va-note__cover { animation: none; display: none; }
 }
+
+/* Quan sát cây và bài thực hành */
+.vf {display:grid;gap:8px;margin-top:10px;padding:10px;border-radius:14px;background:#f3f7ed;color:#274c37;font-size:.82rem}
+.vf-sample {display:flex;align-items:center;gap:6px}
+.vf-sample svg {flex:none}
+.vf .btn {white-space:normal}
+.vf-dialog {width:min(440px,92vw);padding:22px;border:0;border-radius:20px;background:white;color:#193d30;line-height:1.55;margin:auto;max-height:90dvh;overflow:auto}
+.vf-dialog::backdrop {background:#102e24a8}
+.vf-dialog p {margin:14px 0}
+.vf-dialog small {color:#42644d;font-weight:700;font-size:.72rem}
+.vf-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vf-grid button {cursor:pointer;min-height:62px;padding:10px;border-radius:12px;border:2px solid #e0ebdf;background:#f5f9f3;font:inherit;color:inherit}
+.vf-grid button[aria-pressed=true] {background:#d1f3d8;border-color:#257444;font-weight:bold}
+.va-plant__stage .va-plant__img {transition:filter .3s}
+@media(max-width:600px){.va-footbar__btns .btn{flex:1 1 42%;white-space:normal}}
+.vf-meter {position:relative;height:18px;background:#e2ecef;border-radius:12px;overflow:hidden}
+.vf-meter i {display:block;height:100%;background:#4297bf;transition:width .18s}
+.vf-meter:after {content:"";position:absolute;inset:0 25% 0 60%;border-inline:3px solid #1b6c40;background:#50ba6b55}
+.vf-dialog output {display:block;margin:5px 0 14px;font-size:.9rem}

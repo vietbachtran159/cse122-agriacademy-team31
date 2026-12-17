@@ -64,11 +64,13 @@
       if (raw.events.pending !== null) {
         if (!isObj(raw.events.pending) || !VA.getEvent(raw.events.pending.id)) return null;
       }
-      if (!isNonNegInt(raw.growth)) return null;
+      if (!isNum(raw.growth) || raw.growth < 0) return null;
       if (!isNum(raw.health)) return null;
       if (!isNum(raw.money)) return null;
 
       var s = raw;
+      s.practice = Array.from({length:6}, (_,i) => Array.isArray(raw.practice) && raw.practice[i] === true);
+      s.lastCare = isNum(raw.lastCare) ? raw.lastCare : -99;
       // Chuẩn hóa các trường số về phạm vi hợp lệ (chống dữ liệu bị sửa tay)
       s.health = clampNum(s.health, 0, 100, 100);
       s.money = clampNum(s.money, 0, 10000000, 0);
@@ -276,7 +278,10 @@
     if ((summary.profit || 0) > w.stats.bestProfit) w.stats.bestProfit = summary.profit;
     result.recorded = true;
     w.current = state;
-    write(w);
+    if (!write(w)) {
+      result.recorded = false;
+      return null;
+    }
     return summary;
   }
 
