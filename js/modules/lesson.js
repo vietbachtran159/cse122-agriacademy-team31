@@ -7,7 +7,7 @@
   var API = window.AgriAPI;
   var A = window.Agri;
 
-  var state = { user: null, lessonId: null };
+  var state = { user: null, lessonId: null, images: [], lbIndex: 0, lastFocus: null };
 
   document.addEventListener("agri:shell-ready", function (event) {
     if (document.body.dataset.page !== "student-lesson-view") return;
@@ -128,6 +128,7 @@
     A.$("#lesson-duration").textContent = lesson.durationMin + " phút";
     A.$("#lesson-updated").textContent = A.formatDate(lesson.updatedAt);
     A.$("#lesson-body").innerHTML = renderBody(lesson.content);
+    injectLessonImages(lesson.id);
 
     var btn = A.$("#mark-done");
     btn.classList.toggle("btn--primary", !isDone);
@@ -191,5 +192,210 @@
     API.update("users", state.user.id, { completedLessons: done });
     renderList();
     renderLesson();
+  }
+
+  function lessonImagesFor(lessonId) {
+    var all = window.AGRI_LESSON_IMAGES || [];
+    return all
+      .filter(function (img) { return img.lessonId === lessonId; })
+      .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+  }
+
+  function buildFigure(item, index) {
+    var fig = document.createElement("figure");
+    fig.className = "lesson-figure";
+
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lesson-figure__trigger";
+    btn.setAttribute("aria-label", "Phóng to hình: " + item.caption);
+    btn.addEventListener("click", function () { openLightbox(index, btn); });
+
+    var img = document.createElement("img");
+    img.className = "lesson-figure__img";
+    img.src = item.src;
+    img.alt = item.alt;
+    if (item.width) img.width = item.width;
+    if (item.height) img.height = item.height;
+    img.loading = "lazy";
+    img.decoding = "async";
+
+    var zoom = document.createElement("span");
+    zoom.className = "lesson-figure__zoom";
+    zoom.setAttribute("aria-hidden", "true");
+    zoom.textContent = "🔍";
+
+    btn.appendChild(img);
+    btn.appendChild(zoom);
+
+    var cap = document.createElement("figcaption");
+    cap.className = "lesson-figure__caption";
+    cap.textContent = item.caption;
+
+    fig.appendChild(btn);
+    fig.appendChild(cap);
+    return fig;
+  }
+
+  function findSectionAnchor(container, matchText) {
+    if (!matchText) return null;
+    var children = Array.prototype.slice.call(container.children);
+    for (var i = 0; i < children.length; i++) {
+      var el = children[i];
+      if ((el.textContent || "").indexOf(matchText) >= 0) {
+        if (/^H[1-6]$/.test(el.tagName)) {
+          var cursor = el;
+          while (cursor.nextElementSibling && !/^H[1-6]$/.test(cursor.nextElementSibling.tagName)) {
+            cursor = cursor.nextElementSibling;
+          }
+          return cursor;
+        }
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function injectLessonImages(lessonId) {
+    var container = A.$("#lesson-body");
+    if (!container) return;
+
+    var items = lessonImagesFor(lessonId);
+    state.images = items;
+    if (!items.length) return;
+
+    var renderedGroups = {};
+    items.forEach(function (item, idx) {
+      if (item.compareGroup) {
+        if (renderedGroups[item.compareGroup]) return;
+        renderedGroups[item.compareGroup] = true;
+
+        var grid = document.createElement("div");
+        grid.className = "lesson-figure-grid";
+        items.forEach(function (subItem, subIdx) {
+          if (subItem.compareGroup === item.compareGroup) {
+            grid.appendChild(buildFigure(subItem, subIdx));
+          }
+        });
+        var groupAnchor = findSectionAnchor(container, item.sectionMatch);
+        if (groupAnchor && groupAnchor.parentNode) {
+          groupAnchor.parentNode.insertBefore(grid, groupAnchor.nextSibling);
+        } else {
+          container.appendChild(grid);
+        }
+        return;
+      }
+
+      var fig = buildFigure(item, idx);
+      var anchor = findSectionAnchor(container, item.sectionMatch);
+      if (anchor && anchor.parentNode) {
+        anchor.parentNode.insertBefore(fig, anchor.nextSibling);
+      } else {
+        container.appendChild(fig);
+      }
+    });
+  }
+
+  function ensureLightbox() {
+    var lb = document.getElementById("agri-lightbox");
+    if (lb) return lb;
+
+    lb = document.createElement("div");
+    lb.id = "agri-lightbox";
+    lb.className = "agri-lightbox";
+    lb.setAttribute("role", "dialog");
+    lb.setAttribute("aria-modal", "true");
+    lb.setAttribute("aria-label", "Xem ảnh bài giảng");
+    lb.hidden = true;
+
+    lb.innerHTML =
+      '<button type="button" class="agri-lightbox__close" aria-label="Đóng ảnh (ESC)">×</button>' +
+      '<div class="agri-lightbox__stage">' +
+        '<button type="button" class="agri-lightbox__nav agri-lightbox__nav--prev" aria-label="Ảnh trước">‹</button>' +
+        '<img class="agri-lightbox__img" src="" alt="">' +
+        '<button type="button" class="agri-lightbox__nav agri-lightbox__nav--next" aria-label="Ảnh tiếp">›</button>' +
+      "</div>" +
+      '<div class="agri-lightbox__meta">' +
+        '<p class="agri-lightbox__caption"></p>' +
+        '<p class="agri-lightbox__counter"></p>' +
+      "</div>";
+
+    document.body.appendChild(lb);
+
+    lb.querySelector(".agri-lightbox__close").addEventListener("click", closeLightbox);
+    lb.querySelector(".agri-lightbox__nav--prev").addEventListener("click", function () { stepLightbox(-1); });
+    lb.querySelector(".agri-lightbox__nav--next").addEventListener("click", function () { stepLightbox(1); });
+    lb.addEventListener("click", function (e) {
+      if (e.target === lb) closeLightbox();
+    });
+
+    var touchStartX = 0;
+    lb.addEventListener("touchstart", function (e) {
+      if (e.changedTouches && e.changedTouches[0]) touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+    lb.addEventListener("touchend", function (e) {
+      if (!e.changedTouches || !e.changedTouches[0]) return;
+      var dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 45) stepLightbox(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    document.addEventListener("keydown", function (e) {
+      if (lb.hidden) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeLightbox();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        stepLightbox(-1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        stepLightbox(1);
+      }
+    });
+
+    return lb;
+  }
+
+  function renderLightboxSlide() {
+    var lb = ensureLightbox();
+    var items = state.images;
+    if (!items.length) return;
+    var item = items[state.lbIndex];
+    var img = lb.querySelector(".agri-lightbox__img");
+    img.src = item.src;
+    img.alt = item.alt;
+    lb.querySelector(".agri-lightbox__caption").textContent = item.caption;
+
+    var multi = items.length > 1;
+    lb.querySelector(".agri-lightbox__nav--prev").hidden = !multi;
+    lb.querySelector(".agri-lightbox__nav--next").hidden = !multi;
+    var counter = lb.querySelector(".agri-lightbox__counter");
+    counter.textContent = multi ? (state.lbIndex + 1) + " / " + items.length : "";
+  }
+
+  function openLightbox(index, triggerEl) {
+    if (!state.images.length) return;
+    state.lastFocus = triggerEl || document.activeElement;
+    state.lbIndex = index;
+    var lb = ensureLightbox();
+    renderLightboxSlide();
+    lb.hidden = false;
+    lb.querySelector(".agri-lightbox__close").focus();
+  }
+
+  function closeLightbox() {
+    var lb = document.getElementById("agri-lightbox");
+    if (!lb || lb.hidden) return;
+    lb.hidden = true;
+    if (state.lastFocus && typeof state.lastFocus.focus === "function") {
+      state.lastFocus.focus({ preventScroll: true });
+    }
+  }
+
+  function stepLightbox(delta) {
+    var len = state.images.length;
+    if (len <= 1) return;
+    state.lbIndex = (state.lbIndex + delta + len) % len;
+    renderLightboxSlide();
   }
 })();

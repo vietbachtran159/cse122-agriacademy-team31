@@ -109,6 +109,13 @@
 
   .lesson-footer { flex-direction: column-reverse; }
   .lesson-footer .btn { width: 100%; justify-content: center; }
+
+  .lesson-figure-grid { grid-template-columns: minmax(0, 1fr); }
+  .lesson-figure-grid .lesson-figure__img { height: auto; max-height: 360px; object-fit: contain; }
+  .lesson-figure__zoom { opacity: 0.85; }
+  .agri-lightbox { padding: 14px; }
+  .agri-lightbox__nav--prev { left: 8px; }
+  .agri-lightbox__nav--next { right: 8px; }
 }
 
 /* ---------- ≤ 440px ---------- */
