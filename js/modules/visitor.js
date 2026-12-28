@@ -10,7 +10,7 @@
 
   var GLYPHS = {
     "Lúa": "🌾", "Ngô": "🌽", "Cà chua": "🍅", "Cải bắp": "🥬",
-    "Cam": "🍊", "Chè": "🍵", "Dưa hấu": "🍉"
+    "Cam": "🍊", "Chè": "🍵", "Dưa hấu": "🍉", "Cà phê vối": "☕"
   };
 
   var PHASE_TIPS = {

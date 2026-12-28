@@ -151,14 +151,24 @@
     return root;
   }
 
+  var activeEscHandler = null;
+
   function closeModal() {
     var root = modalRoot();
     root.hidden = true;
     root.innerHTML = "";
     document.body.style.overflow = "";
+    if (activeEscHandler) {
+      document.removeEventListener("keydown", activeEscHandler);
+      activeEscHandler = null;
+    }
   }
 
   function openModal(opts) {
+    if (activeEscHandler) {
+      document.removeEventListener("keydown", activeEscHandler);
+      activeEscHandler = null;
+    }
     var root = modalRoot();
     var wide = opts.wide ? " modal--wide" : "";
     root.innerHTML =
@@ -175,12 +185,10 @@
     root.addEventListener("click", function (event) {
       if (event.target === root) closeModal();
     }, { once: true });
-    document.addEventListener("keydown", function onEsc(event) {
-      if (event.key === "Escape") {
-        closeModal();
-        document.removeEventListener("keydown", onEsc);
-      }
-    });
+    activeEscHandler = function (event) {
+      if (event.key === "Escape") closeModal();
+    };
+    document.addEventListener("keydown", activeEscHandler);
     return root.querySelector(".modal");
   }
 
@@ -269,7 +277,6 @@
     ],
     guest: [
       { label: "Khám phá", items: [
-        { page: "visitor-course-overview", href: "visitor-course-overview.html", icon: "▦", text: "Giới thiệu khóa học" },
         { page: "visitor-crop-library", href: "visitor-crop-library.html", icon: "❧", text: "Thư viện cây trồng" },
         SIM_NAV,
         VUON_AO_NAV,
@@ -415,9 +422,11 @@
     var groups = NAV[role] || NAV.guest;
     var activePage = document.body.dataset.page;
 
+    var isOverview = activePage === "visitor-course-overview";
     var html = '<div class="sidebar__label">Bắt đầu</div><nav class="side-nav" aria-label="Bắt đầu">' +
       '<a href="../index.html"><span class="ico" aria-hidden="true">⌂</span>Trang chủ</a>' +
-      '<a href="visitor-course-overview.html"><span class="ico" aria-hidden="true">◇</span>Giới thiệu khóa học</a></nav>';
+      '<a href="visitor-course-overview.html"' + (isOverview ? ' class="is-active" aria-current="page"' : "") +
+      '><span class="ico" aria-hidden="true">◇</span>Giới thiệu khóa học</a></nav>';
 
     html += groups.map(function (group) {
       return '<div class="sidebar__label">' + escapeHtml(group.label) + "</div>" +
