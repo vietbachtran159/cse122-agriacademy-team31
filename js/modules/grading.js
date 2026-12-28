@@ -28,6 +28,16 @@
     A.$("#grading-exercise").addEventListener("change", render);
     A.$("#grading-search").addEventListener("input", render);
 
+    var resetBtn = A.$("#grading-reset");
+    if (resetBtn) resetBtn.addEventListener("click", resetFilters);
+
+    render();
+  }
+
+  function resetFilters() {
+    A.$("#grading-status").value = "";
+    A.$("#grading-exercise").value = "";
+    A.$("#grading-search").value = "";
     render();
   }
 
@@ -69,15 +79,24 @@
       kpi(graded.length, "Đã chấm") +
       kpi(avg, "Điểm trung bình");
 
+    var resetBtn = A.$("#grading-reset");
+    if (resetBtn) {
+      resetBtn.hidden = !(exFilter || keyword || statusFilter !== "pending");
+    }
+
     A.$("#grading-count").textContent = rows.length + " bài";
 
     var host = A.$("#grading-list");
     if (!rows.length) {
+      var hasCustomFilter = Boolean(exFilter || keyword || statusFilter);
       host.innerHTML = A.emptyState({
         icon: "✓",
-        title: statusFilter === "pending" ? "Không có bài chờ chấm" : "Không có bài nộp phù hợp",
-        text: "Thay đổi bộ lọc hoặc chờ sinh viên nộp bài mới."
+        title: statusFilter === "pending" && !exFilter && !keyword ? "Không có bài chờ chấm" : "Không có bài nộp phù hợp",
+        text: "Thay đổi bộ lọc hoặc chờ sinh viên nộp bài mới.",
+        action: hasCustomFilter ? '<button class="btn btn--ghost" type="button" id="grading-clear">Xem tất cả bài nộp</button>' : ""
       });
+      var clearBtn = A.$("#grading-clear");
+      if (clearBtn) clearBtn.addEventListener("click", resetFilters);
       return;
     }
 
@@ -108,7 +127,7 @@
           '<input class="input" id="fb-' + sub.id + '" placeholder="Góp ý cho sinh viên…"></div>' +
           '<button class="btn btn--primary btn--sm" type="button" data-grade="' + sub.id + '">Chấm điểm</button></div>';
 
-      return '<article class="submission-card' + (isFocus ? ' style="border-color:var(--green-500);box-shadow:var(--shadow-sm)"' : "") + '" id="sub-' + sub.id + '">' +
+      return '<article class="submission-card"' + (isFocus ? ' style="border-color:var(--green-500);box-shadow:var(--shadow-sm)"' : "") + ' id="sub-' + sub.id + '">' +
         '<div class="submission-card__head"><div><h4>' + A.esc(item.student.name) + "</h4>" +
         '<span class="who">' + A.esc(item.student.studentCode || item.student.email) + " · " +
         A.esc(ex.title) + "</span></div>" +
