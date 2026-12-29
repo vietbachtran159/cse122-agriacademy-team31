@@ -313,17 +313,27 @@
 
   function updateProfile(body) {
     var user = requireAuth();
-    var name = text(body.name, 80);
-    if (name.length < 3) throw fail(400, "VALIDATION", "Vui lòng kiểm tra lại thông tin.", { name: "Họ tên phải có ít nhất 3 ký tự." });
-    var code = text(body.studentCode, 40).toUpperCase();
-    if (code) {
-      var owner = codeOwner(code, user.id);
-      if (owner) throw fail(409, "STUDENT_CODE_TAKEN", "Mã sinh viên đã thuộc về tài khoản khác.", { studentCode: "Mã sinh viên đã được dùng." });
+    if (body.name !== undefined) {
+      var name = text(body.name, 80);
+      if (name.length < 3) throw fail(400, "VALIDATION", "Vui lòng kiểm tra lại thông tin.", { name: "Họ tên phải có ít nhất 3 ký tự." });
+      user.name = name;
     }
-    user.name = name;
-    user.class = text(body.class, 80);
-    user.phone = text(body.phone, 40);
-    user.studentCode = code;
+    if (body.studentCode !== undefined) {
+      var code = text(body.studentCode, 40).toUpperCase();
+      if (code) {
+        var owner = codeOwner(code, user.id);
+        if (owner) throw fail(409, "STUDENT_CODE_TAKEN", "Mã sinh viên đã thuộc về tài khoản khác.", { studentCode: "Mã sinh viên đã được dùng." });
+      }
+      user.studentCode = code;
+    }
+    if (body.class !== undefined) user.class = text(body.class, 80);
+    if (body.phone !== undefined) user.phone = text(body.phone, 40);
+    if (body.completedLessons !== undefined) {
+      if (!Array.isArray(body.completedLessons)) {
+        throw fail(400, "VALIDATION", "Danh sách bài giảng không hợp lệ.", { completedLessons: "Danh sách bài giảng không hợp lệ." });
+      }
+      user.completedLessons = body.completedLessons.slice(0, 200).map(function (v) { return text(v, 64); }).filter(Boolean);
+    }
     user.updatedAt = nowISO();
     saveStore();
     return { user: publicUser(user) };
