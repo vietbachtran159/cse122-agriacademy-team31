@@ -1,6 +1,6 @@
 # Bảng kiểm kê màn hình — AgriAcademy (BTL-31)
 
-Tổng cộng **34 màn hình**: 1 trang chủ + 4 trang xác thực + 29 trang chức năng. Ứng dụng dùng hệ thống tài khoản tập trung (đăng nhập bằng email/tên tài khoản, phiên JWT trong cookie HttpOnly); mỗi vai trò chỉ vào được nhóm màn hình của mình.
+Tổng cộng **34 màn hình**: 1 trang chủ + 4 trang xác thực + 29 trang chức năng. Ngoài ra có 1 trang phụ gom link minh chứng (mục H), không tính vào số màn hình. Ứng dụng dùng hệ thống tài khoản tập trung (đăng nhập bằng email/tên tài khoản, phiên JWT trong cookie HttpOnly); mỗi vai trò chỉ vào được nhóm màn hình của mình.
 
 Ký hiệu trạng thái UI: `TL` đang tải · `R` rỗng · `TC` thành công · `L` lỗi · `VH` vô hiệu hoá · `CH` đang chờ · `TC*` bị từ chối · `HT` hoàn thành · `HU` đã huỷ/lưu trữ.
 
@@ -12,14 +12,14 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 
 | # | Tệp | Màn hình | Vai trò | Chức năng chính | Trạng thái | Module | Người phụ trách |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `index.html` | Trang chủ | Khách | Hero, số liệu hệ thống, giới thiệu 4 phương thức, xem trước lịch 12 tháng, CTA đăng nhập/đăng ký | — | `landing.js` | Dương |
+| 1 | `index.html` | Trang chủ | Khách | Hero, số liệu hệ thống, giới thiệu 4 phương thức, trồng thử không cần đăng nhập, xem trước lịch 12 tháng, CTA đăng nhập/đăng ký | — | `landing.js` | Dương |
 | 2 | `pages/login.html` | Đăng nhập | Khách | Đăng nhập bằng email/tên tài khoản, hiện–ẩn mật khẩu, ghi nhớ 30 ngày, liên kết quên mật khẩu/đăng ký, `next` sau đăng nhập | `TL`, `L`, `TC` | `auth-pages.js` | Dương |
 | 3 | `pages/register.html` | Đăng ký | Khách | Đăng ký tài khoản sinh viên, kiểm tra trùng email/tên tài khoản, độ mạnh mật khẩu, tự đăng nhập | `TL`, `L`, `TC` | `auth-pages.js` | Dương |
 | 4 | `pages/forgot-password.html` | Quên mật khẩu | Khách | Gửi yêu cầu đặt lại; chế độ phát triển hiển thị liên kết kèm token (30 phút) | `TL`, `TC`, `L` | `auth-pages.js` | Dương |
 | 5 | `pages/reset-password.html` | Đặt lại mật khẩu | Khách | Nhập mật khẩu mới bằng token dùng một lần, xử lý token hết hạn/sai | `TL`, `L`, `TC` | `auth-pages.js` | Dương |
 | 6 | `pages/visitor-course-overview.html` | Giới thiệu khóa học | Khách | Lộ trình học, nội dung từng chương, số liệu bài giảng, CTA vào học | — | `visitor.js` | Dương |
 | 7 | `pages/visitor-crop-library.html` | Thư viện cây trồng | Khách | Tìm kiếm, lọc theo vùng/mùa vụ, danh sách cây, bước chăm sóc | `R` | `visitor.js` | Dương |
-| 8 | `pages/visitor-season-guide.html` | Hướng dẫn mùa vụ | Khách | Chọn cây, xem chi tiết giai đoạn canh tác theo tháng | `R` | `visitor.js` | Dương |
+| 8 | `pages/visitor-season-guide.html` | Hướng dẫn mùa vụ | Khách | Chọn cây, xem chi tiết giai đoạn canh tác theo tháng. Từ 29/12/2026 không còn trên menu, mở bằng liên kết trực tiếp | `R` | `visitor.js` | Dương |
 | 9 | `pages/403.html` | Không có quyền | Mọi vai trò | Trang lỗi phân quyền, gợi ý về trang tổng quan đúng vai trò | `L` | (shell) | Dương |
 | 10 | `pages/404.html` | Không tìm thấy trang | Mọi vai trò | Trang lỗi đường dẫn | `L` | (shell) | Dương |
 
@@ -30,7 +30,7 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 | # | Tệp | Màn hình | Chức năng chính | Trạng thái | Module | Người phụ trách |
 | --- | --- | --- | --- | --- | --- | --- |
 | 11 | `pages/student-dashboard.html` | Tổng quan sinh viên | Lời chào, thống kê tiến độ, bài học dở dang, giai đoạn sắp tới, nhật ký gần đây, bài tập cần làm | `TL`, `R` | `dashboard.js` | Bách |
-| 12 | `pages/student-lesson-view.html` | Học bài giảng | Danh sách bài, đọc nội dung, chuyển bài trước/sau, đánh dấu hoàn thành, thanh tiến độ | `TL`, `HT` | `lesson.js` | Bách |
+| 12 | `pages/student-lesson-view.html` | Học bài giảng | Danh sách bài, đọc nội dung, 38 ảnh minh họa bấm để phóng to, video YouTube tham khảo ở 5 bài lúa, chuyển bài trước/sau, đánh dấu hoàn thành, thanh tiến độ | `TL`, `HT` | `lesson.js`, `lesson-images.js`, `lesson-videos.js` | Bách (ảnh: Cường, video: Dương) |
 | 13 | `pages/student-season-calendar.html` | Lịch mùa vụ tương tác | Chọn lịch, điều hướng tháng, kéo–thả giai đoạn, sửa giai đoạn, thêm/xoá lịch, agenda theo tháng | `TL`, `R`, `TC` | `season-calendar.js` | Bách |
 | 14 | `pages/student-crop-journal.html` | Nhật ký cây trồng | Thống kê, tìm kiếm, lọc theo cây, danh sách mục, thêm/sửa/xoá | `TL`, `R`, `TC` | `crop-journal.js` | Bách |
 | 15 | `pages/student-pest-diagnose.html` | Chẩn đoán sâu bệnh | Chọn cây + triệu chứng, chạy chẩn đoán, hiển thị kết quả phù hợp nhất, lịch sử chẩn đoán | `VH`, `R`, `TC` | `pest-diagnose.js` | Dương |
@@ -46,7 +46,7 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 | 18 | `pages/teacher-lesson-manage.html` | Quản lý bài giảng | Tìm kiếm, lọc theo trạng thái, thêm/sửa/xoá, xuất bản/nháp | `TL`, `R`, `HU` | `manage.js` | Bách |
 | 19 | `pages/teacher-crop-manage.html` | Quản lý cây trồng | Danh sách cây, thêm/sửa/xoá, quản lý các bước chăm sóc | `TL`, `R` | `manage.js` | Bách |
 | 20 | `pages/teacher-exercise-build.html` | Xây dựng bài tập | Tạo bài nhiều bước, thêm câu hỏi/đáp án/lời giải, gán cây trồng, lưu nháp | `TL`, `R`, `HU` | `manage.js` | Dương |
-| 21 | `pages/teacher-grading.html` | Chấm bài | Thống kê chấm, lọc theo trạng thái/bài tập, xem bài nộp, cho điểm, nhận xét | `TL`, `R`, `CH`→`HT`, `TC*` | `grading.js` | Cường |
+| 21 | `pages/teacher-grading.html` | Chấm bài | Thống kê chấm, lọc theo trạng thái/bài tập, xóa bộ lọc, xem bài nộp, cho điểm, nhận xét | `TL`, `R`, `CH`→`HT`, `TC*` | `grading.js` | Cường |
 
 ---
 
@@ -88,6 +88,22 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 | 32 | `pages/vuon-ao.html` | Vườn ảo cà chua | Một vụ 70 ngày: chọn đất, chăm cây, xử lý sự kiện, thu hoạch, báo cáo lời lỗ, lưu tiến độ | `VH`, `HT` | `tomato-*.js` | Bách |
 | 33 | `pages/visitor-tomato-growth.html` | Mô phỏng sinh trưởng cà chua | Xem 7 giai đoạn từ hạt đến quả chín và phản ứng khi thiếu nước | — | `tomato-growth.js` | Dương |
 | 34 | `pages/policy.html` | Chính sách & Quy định | Dữ liệu nào được lưu, ai xem được, quy định sử dụng | — | (shell) | Dương |
+
+---
+
+## H. Trang phụ (công khai, không tính vào 34 màn hình)
+
+| Tệp | Trang | Chức năng chính | Người phụ trách |
+| --- | --- | --- | --- |
+| `pages/minh-chung.html` | Link minh chứng | Gom link demo, GitHub, Figma, video giảng giải và phần việc của từng thành viên | Dương |
+
+---
+
+## Thành phần dùng chung trên các màn hình
+
+| Thành phần | Chức năng | Module | Người phụ trách |
+| --- | --- | --- | --- |
+| Huy hiệu đếm việc chưa làm | Số màu đỏ trên menu, theo vai trò: bài giảng chưa học, bài tập chưa làm, bài nộp chờ chấm, bản nháp, hồ sơ sâu bệnh chờ duyệt, thông báo chưa đọc | `main.js` | Cường |
 
 ---
 
