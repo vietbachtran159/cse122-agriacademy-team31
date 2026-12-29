@@ -243,8 +243,7 @@
       { label: "Khám phá", items: [
         { page: "visitor-crop-library", href: "visitor-crop-library.html", icon: "❧", text: "Thư viện cây trồng" },
         SIM_NAV,
-        VUON_AO_NAV,
-        { page: "visitor-season-guide", href: "visitor-season-guide.html", icon: "☀", text: "Hướng dẫn mùa vụ" }
+        VUON_AO_NAV
       ] }
     ],
     teacher: [
@@ -259,8 +258,7 @@
       { label: "Khám phá", items: [
         { page: "visitor-crop-library", href: "visitor-crop-library.html", icon: "❧", text: "Thư viện cây trồng" },
         SIM_NAV,
-        VUON_AO_NAV,
-        { page: "visitor-season-guide", href: "visitor-season-guide.html", icon: "☀", text: "Hướng dẫn mùa vụ" }
+        VUON_AO_NAV
       ] }
     ],
     admin: [
@@ -279,8 +277,7 @@
       { label: "Khám phá", items: [
         { page: "visitor-crop-library", href: "visitor-crop-library.html", icon: "❧", text: "Thư viện cây trồng" },
         SIM_NAV,
-        VUON_AO_NAV,
-        { page: "visitor-season-guide", href: "visitor-season-guide.html", icon: "☀", text: "Hướng dẫn mùa vụ" }
+        VUON_AO_NAV
       ] }
     ]
   };
