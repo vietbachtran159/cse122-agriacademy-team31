@@ -354,4 +354,4 @@ Toàn bộ 5 giáo trình đã được biên soạn thành 28 bài giảng mớ
 | Tạ Đình Dương | Điều phối nhóm, mô phỏng cây trồng, chẩn đoán sâu bệnh, trang khách, khu vực quản trị, trang chính sách |
 | Đỗ Hùng Cường | 38 ảnh minh họa bài giảng, chấm bài, kiểm thử giao diện |
 
-Chi tiết theo từng hạng mục: [docs/team-assignment.md](docs/team-assignment.md).
+Chi tiết theo từng hạng mục: [docs/team-assignment.md](docs/team-assignment.md). Ai làm phần nào, kèm link commit: [docs/bao-cao-phan-cong.md](docs/bao-cao-phan-cong.md).
