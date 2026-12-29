@@ -13,10 +13,10 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 | # | Tệp | Màn hình | Vai trò | Chức năng chính | Trạng thái | Module | Người phụ trách |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `index.html` | Trang chủ | Khách | Hero, số liệu hệ thống, giới thiệu 4 phương thức, trồng thử không cần đăng nhập, xem trước lịch 12 tháng, CTA đăng nhập/đăng ký | — | `landing.js` | Dương |
-| 2 | `pages/login.html` | Đăng nhập | Khách | Đăng nhập bằng email/tên tài khoản, hiện–ẩn mật khẩu, ghi nhớ 30 ngày, liên kết quên mật khẩu/đăng ký, `next` sau đăng nhập | `TL`, `L`, `TC` | `auth-pages.js` | Dương |
-| 3 | `pages/register.html` | Đăng ký | Khách | Đăng ký tài khoản sinh viên, kiểm tra trùng email/tên tài khoản, độ mạnh mật khẩu, tự đăng nhập | `TL`, `L`, `TC` | `auth-pages.js` | Dương |
-| 4 | `pages/forgot-password.html` | Quên mật khẩu | Khách | Gửi yêu cầu đặt lại; chế độ phát triển hiển thị liên kết kèm token (30 phút) | `TL`, `TC`, `L` | `auth-pages.js` | Dương |
-| 5 | `pages/reset-password.html` | Đặt lại mật khẩu | Khách | Nhập mật khẩu mới bằng token dùng một lần, xử lý token hết hạn/sai | `TL`, `L`, `TC` | `auth-pages.js` | Dương |
+| 2 | `pages/login.html` | Đăng nhập | Khách | Đăng nhập bằng email/tên tài khoản, hiện–ẩn mật khẩu, ghi nhớ 30 ngày, liên kết quên mật khẩu/đăng ký, `next` sau đăng nhập | `TL`, `L`, `TC` | `auth-pages.js` | Bách |
+| 3 | `pages/register.html` | Đăng ký | Khách | Đăng ký tài khoản sinh viên, kiểm tra trùng email/tên tài khoản, độ mạnh mật khẩu, tự đăng nhập | `TL`, `L`, `TC` | `auth-pages.js` | Bách |
+| 4 | `pages/forgot-password.html` | Quên mật khẩu | Khách | Gửi yêu cầu đặt lại; chế độ phát triển hiển thị liên kết kèm token (30 phút) | `TL`, `TC`, `L` | `auth-pages.js` | Bách |
+| 5 | `pages/reset-password.html` | Đặt lại mật khẩu | Khách | Nhập mật khẩu mới bằng token dùng một lần, xử lý token hết hạn/sai | `TL`, `L`, `TC` | `auth-pages.js` | Bách |
 | 6 | `pages/visitor-course-overview.html` | Giới thiệu khóa học | Khách | Lộ trình học, nội dung từng chương, số liệu bài giảng, CTA vào học | — | `visitor.js` | Dương |
 | 7 | `pages/visitor-crop-library.html` | Thư viện cây trồng | Khách | Tìm kiếm, lọc theo vùng/mùa vụ, danh sách cây, bước chăm sóc | `R` | `visitor.js` | Dương |
 | 8 | `pages/visitor-season-guide.html` | Hướng dẫn mùa vụ | Khách | Chọn cây, xem chi tiết giai đoạn canh tác theo tháng. Từ 29/12/2026 không còn trên menu, mở bằng liên kết trực tiếp | `R` | `visitor.js` | Dương |

@@ -4,7 +4,7 @@
 
 | Mã | Họ tên | MSSV | GitHub | Vai trò nhóm |
 | --- | --- | --- | --- | --- |
-| SV1 | Trần Việt Bách | 2551260989 | `vietbachtran159` | Quản lý kho mã nguồn, dữ liệu, lớp học và Vườn ảo |
+| SV1 | Trần Việt Bách | 2551260989 | `vietbachtran159` | Quản lý kho mã nguồn, đăng nhập và máy chủ, dữ liệu, lớp học và Vườn ảo |
 | SV2 | Tạ Đình Dương | 2551261017 | `tadinhduong-oss` | Nhóm trưởng · Frontend, mô phỏng cây trồng và demo |
 | SV3 | Đỗ Hùng Cường | 2551260996 | `docuong101007-cell` | Hình ảnh bài giảng, giao diện và kiểm thử |
 
@@ -22,29 +22,54 @@ Một số phần được làm trên kho cá nhân trước, sau đó mới đ�
 
 ## 2. Phân công theo hạng mục
 
-| STT | Hạng mục | Người phụ trách | Sản phẩm bàn giao |
-| --- | --- | --- | --- |
-| 1 | Kiến trúc chung, design system, app shell, phân quyền | Dương | `css/style.css`, `css/responsive.css`, `js/main.js`, `index.html` |
-| 2 | Mock API, mô hình dữ liệu, seed | Dương (Bách hỗ trợ) | `db.json`, `js/api.js`, `js/data/seed.js` |
-| 3 | Máy chủ xác thực trung tâm: SQLite, scrypt, JWT, phiên, API người dùng | Dương | `server/server.js`, `server/db.js`, `server/security.js` |
-| 3b | Trang xác thực (đăng nhập, đăng ký, quên/đặt lại mật khẩu), trang lỗi | Dương | `pages/login.html`, `register.html`, `forgot-password.html`, `reset-password.html`, `js/auth.js`, `js/auth-pages.js`, `pages/403.html`, `pages/404.html` |
-| 4 | Nhóm trang khách | Dương | 3 trang `visitor-*.html`, `js/modules/landing.js`, `js/modules/visitor.js` |
-| 5 | Bài giảng + Tổng quan sinh viên | Bách | `student-dashboard.html`, `student-lesson-view.html`, `js/modules/dashboard.js`, `js/modules/lesson.js` |
-| 6 | **Lịch mùa vụ tương tác** | Bách | `student-season-calendar.html`, `css/calendar.css`, `js/modules/season-calendar.js` |
-| 7 | **Nhật ký cây trồng** | Bách | `student-crop-journal.html`, `js/modules/crop-journal.js` |
-| 8 | **Chẩn đoán sâu bệnh** | Dương | `student-pest-diagnose.html`, `js/modules/pest-diagnose.js` |
-| 9 | **Bài tập có lời giải** | Dương + Bách | `student-exercise-do.html`, `js/modules/exercise.js` |
-| 10 | Khu vực giảng viên (tổng quan, quản lý bài giảng/cây trồng/bài tập) | Bách | 5 trang `teacher-*.html`, `js/modules/manage.js` |
-| 11 | Chấm bài | Cường | `teacher-grading.html`, `js/modules/grading.js` |
-| 12 | Khu vực quản trị | Dương | 3 trang `admin-*.html`, `js/modules/admin.js` |
-| 13 | Hồ sơ, cài đặt, thông báo, đổi mật khẩu/đăng xuất | Dương | `profile.html`, `settings.html`, `notifications.html`, `js/modules/account.js` |
-| 14 | Kiểm thử luồng, sửa lỗi, báo cáo | Cả nhóm (Bách tổng hợp) | Checklist kiểm thử, `docs/ai-usage-report.md` |
-| 15 | Tài liệu, thuyết trình, bàn giao | Dương + Bách | `README.md`, `docs/project-proposal.md`, `docs/screen-list.md`, slide demo |
-| 16 | Quản lý lớp học & phân tích học tập | Bách | `classes.html`, `class-detail.html`, `student-profile.html` |
-| 17 | **Mô phỏng cây trồng** (8 cây, vẽ bằng SVG) | Dương | `crop-simulation.html`, `css/simulation.css`, `js/modules/crop-sim-data.js`, `crop-sim-draw.js`, `crop-simulation.js` |
-| 18 | **Vườn ảo cà chua** (một vụ 70 ngày) | Bách | `vuon-ao.html`, `css/tomato-game.css`, `js/modules/tomato-*.js` |
-| 19 | 38 ảnh minh họa bài giảng, xem phóng to | Cường | `js/data/lesson-images.js`, `assets/images/lessons/`, `js/modules/lesson.js` |
-| 20 | Mô phỏng sinh trưởng cà chua, trang Chính sách & Quy định, trang gom link minh chứng | Dương | `visitor-tomato-growth.html`, `policy.html`, `minh-chung.html` |
+| STT | Hạng mục | Người phụ trách | Sản phẩm bàn giao | Căn cứ |
+| --- | --- | --- | --- | --- |
+| 1 | Kiến trúc chung, design system, app shell, phân quyền | Dương | `css/style.css`, `css/responsive.css`, `js/main.js`, `index.html` | Có trong bản demo 26/11; Bách và Cường chỉnh sửa thêm |
+| 2 | Mock API, mô hình dữ liệu, seed | Dương (Bách hỗ trợ) | `db.json`, `js/api.js`, `js/data/seed.js` | Có trong bản demo 26/11; Bách thêm dữ liệu 5 giáo trình 10/12 |
+| 3 | Máy chủ xác thực trung tâm: SQLite, scrypt, JWT, phiên, API người dùng | Bách | `server/server.js`, `server/db.js`, `server/security.js` | Xuất hiện lần đầu trong [commit 05/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/d3b6be2) |
+| 3b | Trang xác thực (đăng nhập, đăng ký, quên/đặt lại mật khẩu); trang lỗi 403, 404 | Bách (trang lỗi: Dương) | `pages/login.html`, `register.html`, `forgot-password.html`, `reset-password.html`, `js/auth.js`, `js/auth-pages.js`, `pages/403.html`, `pages/404.html` | [Commit 05/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/d3b6be2); trang lỗi có trong demo 26/11 |
+| 4 | Nhóm trang khách | Dương | 3 trang `visitor-*.html`, `js/modules/landing.js`, `js/modules/visitor.js` | Có trong bản demo 26/11 |
+| 5 | Bài giảng + Tổng quan sinh viên | Bách | `student-dashboard.html`, `student-lesson-view.html`, `js/modules/dashboard.js`, `js/modules/lesson.js` | Bản đầu có trong demo của Dương 26/11; Bách [đưa 5 giáo trình vào 10/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/c0e442f), [đánh số bài 14/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/c1482ba) |
+| 6 | **Lịch mùa vụ tương tác** | Bách | `student-season-calendar.html`, `css/calendar.css`, `js/modules/season-calendar.js` | Bản đầu có trong demo của Dương 26/11 |
+| 7 | **Nhật ký cây trồng** | Bách | `student-crop-journal.html`, `js/modules/crop-journal.js` | Bản đầu có trong demo của Dương 26/11 |
+| 8 | **Chẩn đoán sâu bệnh** | Dương | `student-pest-diagnose.html`, `js/modules/pest-diagnose.js` | Có trong bản demo 26/11 |
+| 9 | **Bài tập có lời giải** | Dương + Bách | `student-exercise-do.html`, `js/modules/exercise.js` | Có trong bản demo 26/11; Bách thêm bài tập theo giáo trình 10/12 |
+| 10 | Khu vực giảng viên (tổng quan, quản lý bài giảng/cây trồng/bài tập) | Bách (trang soạn bài tập: Dương) | 4 trang `teacher-*.html`, `js/modules/manage.js` | Bản đầu có trong demo của Dương 26/11 |
+| 11 | Chấm bài | Cường | `teacher-grading.html`, `js/modules/grading.js` | Bản đầu có trong demo của Dương 26/11; Cường [sửa lỗi, thêm nút xóa bộ lọc 28/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/aaf80e3) |
+| 12 | Khu vực quản trị | Dương | 3 trang `admin-*.html`, `js/modules/admin.js` | Có trong bản demo 26/11 |
+| 13 | Hồ sơ, cài đặt, thông báo, đổi mật khẩu/đăng xuất | Dương | `profile.html`, `settings.html`, `notifications.html`, `js/modules/account.js` | Có trong bản demo 26/11 |
+| 14 | Kiểm thử luồng, sửa lỗi, báo cáo | Cả nhóm (Bách tổng hợp) | Checklist kiểm thử, `docs/ai-usage-report.md` | — |
+| 15 | Tài liệu, thuyết trình, bàn giao | Dương + Bách | `README.md`, `docs/project-proposal.md`, `docs/screen-list.md`, slide demo | Bách lập bộ khung 05/12, Dương cập nhật 28/12 và 29/12 |
+| 16 | Quản lý lớp học & phân tích học tập | Bách | `classes.html`, `class-detail.html`, `student-profile.html` | [Commit 05/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/816a8a1) |
+| 17 | **Mô phỏng cây trồng** (8 cây, vẽ bằng SVG) | Dương | `crop-simulation.html`, `css/simulation.css`, `js/modules/crop-sim-data.js`, `crop-sim-draw.js`, `crop-simulation.js` | [Kho riêng của Dương 16/12](https://github.com/tadinhduong-oss/AgriAcademy-_NONGNGHIEPSO/commit/8c72ebb), xem mục Nguồn gốc mã nguồn |
+| 18 | **Vườn ảo cà chua** (một vụ 70 ngày) | Bách | `vuon-ao.html`, `css/tomato-game.css`, `js/modules/tomato-*.js` | Các commit [15/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/2e33be6), [17/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/3924647), [27/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/714e570) |
+| 19 | 38 ảnh minh họa bài giảng, xem phóng to | Cường | `js/data/lesson-images.js`, `assets/images/lessons/`, `js/modules/lesson.js` | [Commit 18/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/d5a7c94) |
+| 20 | Mô phỏng sinh trưởng cà chua, trang Chính sách & Quy định, trang gom link minh chứng | Dương | `visitor-tomato-growth.html`, `policy.html`, `minh-chung.html` | [Kho riêng của Dương 15/12](https://github.com/tadinhduong-oss/AgriAcademy-_NONGNGHIEPSO/commit/2e9156f); trang Chính sách ở kho riêng 26/12, Bách [đưa vào kho nhóm 28/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/8e2b9b8) |
+| 21 | Đưa web lên GitHub Pages | Bách | `.github/workflows/pages.yml` | [Commit 05/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/816a8a1) |
+| 22 | Video YouTube tham khảo cho 5 bài lúa | Dương | `js/data/lesson-videos.js`, `js/modules/lesson.js` | [Commit 29/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/3882f58) |
+| 23 | Huy hiệu đếm việc chưa làm trên menu | Cường | `js/main.js`, `css/style.css` | [Commit 29/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/8c04449) |
+
+### Đóng góp trên GitHub và video
+
+Số liệu đến 11:00 ngày 29/12/2026.
+
+| Thành viên | Số commit trong kho nhóm | Video giảng giải đã có |
+| --- | --- | --- |
+| Dương | 15, trong đó 5 commit chỉ sửa trang link minh chứng | 3 |
+| Bách | 13 | 4 |
+| Cường | 6 | Chưa có |
+
+Số commit không phải thước đo công sức. Có commit chỉ sửa vài dòng, có commit thêm cả một chức năng, và một số phần được làm ở kho cá nhân rồi mới đưa vào kho nhóm.
+
+Phần của Dương có AI hỗ trợ: Qoder ở bản demo ban đầu, Claude ở các phần mô phỏng, chỉnh sửa web và tài liệu. Chi tiết: [báo cáo sử dụng AI](ai-usage-report.md).
+
+### Cả nhóm cần xác nhận
+
+- [ ] Bách xác nhận phần đăng nhập và máy chủ.
+- [ ] Cường xác nhận phần Chấm bài.
+- [ ] Phần trăm đóng góp của từng người, do cả ba thống nhất.
+- [ ] Bách và Cường khai công cụ AI đã dùng, hoặc ghi rõ là không dùng.
+- [ ] Cường bổ sung video giảng giải.
 
 ---
 
@@ -106,7 +131,7 @@ Mỗi thẻ gồm tên màn hình/chức năng, người phụ trách và hạn 
 | 1 | Tạo kho GitHub công khai `cse122-agriacademy-team31`, nhánh `main` + `dev`, đẩy bộ khung tài liệu | Bách | 05/12/2026 |
 | 2 | Chốt đề tài trên LMS, cập nhật link GitHub và link thiết kế trong mục “Đề tài của nhóm” | Dương | 05/12/2026 |
 | 3 | Hoàn thiện `docs/project-proposal.md` và `docs/screen-list.md` (27 màn hình, 4 vai trò) | Dương + Bách | 06/12/2026 |
-| 4 | Máy chủ xác thực trung tâm (`server/`) + 4 trang xác thực | Dương | 10/12/2026 |
+| 4 | Máy chủ xác thực trung tâm (`server/`) + 4 trang xác thực | Bách | 10/12/2026 |
 | 5 | Trang chủ + Trang tổng quan sinh viên + Học bài giảng | Bách | 10/12/2026 |
 | 6 | Lịch mùa vụ tương tác | Bách | 13/12/2026 |
 | 7 | Nhật ký cây trồng | Bách | 13/12/2026 |

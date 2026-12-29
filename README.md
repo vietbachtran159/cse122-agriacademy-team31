@@ -350,8 +350,8 @@ Toàn bộ 5 giáo trình đã được biên soạn thành 28 bài giảng mớ
 
 | Thành viên | Phần phụ trách chính |
 | --- | --- |
-| Trần Việt Bách | Bài giảng, lịch mùa vụ, nhật ký cây trồng, khu vực giảng viên, quản lý lớp học, Vườn ảo cà chua, tích hợp giáo trình |
+| Trần Việt Bách | Đăng nhập và máy chủ, bài giảng, lịch mùa vụ, nhật ký cây trồng, khu vực giảng viên, quản lý lớp học, Vườn ảo cà chua, tích hợp giáo trình |
 | Tạ Đình Dương | Điều phối nhóm, mô phỏng cây trồng, chẩn đoán sâu bệnh, trang khách, khu vực quản trị, trang chính sách |
 | Đỗ Hùng Cường | 38 ảnh minh họa bài giảng, chấm bài, kiểm thử giao diện |
 
-Chi tiết theo từng hạng mục: [docs/team-assignment.md](docs/team-assignment.md). Ai làm phần nào, kèm link commit: [docs/bao-cao-phan-cong.md](docs/bao-cao-phan-cong.md).
+Chi tiết theo từng hạng mục: [docs/team-assignment.md](docs/team-assignment.md).
