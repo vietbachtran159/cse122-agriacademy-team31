@@ -412,12 +412,123 @@
     }
   }
 
+  function pendingCountsFor(user) {
+    if (!user) return {};
+    var fresh = API.currentUser() || API.find("users", user.id) || user;
+    var counts = {};
+
+    var unreadNotifs = API.notificationsFor(fresh.id).filter(function (n) { return !n.read; }).length;
+    if (unreadNotifs > 0) {
+      counts.notifications = { count: unreadNotifs, label: unreadNotifs + " thông báo chưa đọc" };
+    }
+
+    if (fresh.role === "student") {
+      var doneIds = fresh.completedLessons || [];
+      var unreadLessons = API.where("lessons", function (l) {
+        return l.status === "published" && doneIds.indexOf(l.id) < 0;
+      }).length;
+      if (unreadLessons > 0) {
+        counts["student-lesson-view"] = { count: unreadLessons, label: unreadLessons + " bài giảng chưa học" };
+      }
+
+      var submittedMap = {};
+      API.where("submissions", function (s) {
+        return String(s.userId) === String(fresh.id);
+      }).forEach(function (s) {
+        submittedMap[s.exerciseId] = true;
+      });
+      var todoExercises = API.where("exercises", function (e) {
+        return e.status === "published" && !submittedMap[e.id];
+      }).length;
+      if (todoExercises > 0) {
+        counts["student-exercise-do"] = { count: todoExercises, label: todoExercises + " bài tập tình huống chưa làm" };
+      }
+    } else if (fresh.role === "teacher") {
+      var pendingGrading = API.where("submissions", function (s) { return s.status === "pending"; }).length;
+      if (pendingGrading > 0) {
+        counts["teacher-grading"] = { count: pendingGrading, label: pendingGrading + " bài nộp chờ chấm" };
+      }
+
+      var draftLessons = API.where("lessons", function (l) { return l.status === "draft"; }).length;
+      if (draftLessons > 0) {
+        counts["teacher-lesson-manage"] = { count: draftLessons, label: draftLessons + " bài giảng bản nháp chưa xuất bản" };
+      }
+
+      var draftExercises = API.where("exercises", function (e) { return e.status === "draft"; }).length;
+      if (draftExercises > 0) {
+        counts["teacher-exercise-build"] = { count: draftExercises, label: draftExercises + " bài tập đang tạm ẩn" };
+      }
+    } else if (fresh.role === "admin") {
+      var pendingPests = API.where("pests", function (p) { return p.status === "pending"; }).length;
+      if (pendingPests > 0) {
+        counts["admin-pest-management"] = { count: pendingPests, label: pendingPests + " hồ sơ sâu bệnh chờ duyệt" };
+      }
+
+      var adminPendingGrading = API.where("submissions", function (s) { return s.status === "pending"; }).length;
+      if (adminPendingGrading > 0) {
+        counts["teacher-grading"] = { count: adminPendingGrading, label: adminPendingGrading + " bài nộp chờ chấm" };
+      }
+
+      var adminDraftLessons = API.where("lessons", function (l) { return l.status === "draft"; }).length;
+      if (adminDraftLessons > 0) {
+        counts["teacher-lesson-manage"] = { count: adminDraftLessons, label: adminDraftLessons + " bài giảng bản nháp chưa xuất bản" };
+      }
+    }
+
+    return counts;
+  }
+
+  function todoBadgeHtml(info) {
+    if (!info || !info.count || info.count <= 0) return "";
+    return '<span class="count count--todo" title="' + escapeHtml(info.label) +
+      '" aria-label="' + escapeHtml(info.label) + '">' + info.count + "</span>";
+  }
+
+  function refreshNavBadges() {
+    var user = API.currentUser();
+    var counts = pendingCountsFor(user);
+    $$("#sidebar [data-nav-page]").forEach(function (link) {
+      var page = link.getAttribute("data-nav-page");
+      var info = counts[page];
+      var badgeEl = link.querySelector(".count--todo");
+      if (info && info.count > 0) {
+        if (!badgeEl) {
+          badgeEl = document.createElement("span");
+          badgeEl.className = "count count--todo";
+          link.appendChild(badgeEl);
+        }
+        badgeEl.textContent = String(info.count);
+        badgeEl.title = info.label;
+        badgeEl.setAttribute("aria-label", info.label);
+      } else if (badgeEl) {
+        badgeEl.remove();
+      }
+    });
+
+    if (user) {
+      var bell = $('.topbar__right .icon-btn[href="notifications.html"]');
+      if (bell) {
+        var unread = counts.notifications ? counts.notifications.count : 0;
+        bell.setAttribute("aria-label", "Thông báo" + (unread ? " (" + unread + " chưa đọc)" : ""));
+        var dot = bell.querySelector(".dot");
+        if (unread > 0 && !dot) {
+          var span = document.createElement("span");
+          span.className = "dot";
+          bell.appendChild(span);
+        } else if (!unread && dot) {
+          dot.remove();
+        }
+      }
+    }
+  }
+
   function renderSidebar(user) {
     var sidebar = $("#sidebar");
     if (!sidebar) return;
     var role = user ? user.role : "guest";
     var groups = NAV[role] || NAV.guest;
     var activePage = document.body.dataset.page;
+    var counts = pendingCountsFor(user);
 
     var isOverview = activePage === "visitor-course-overview";
     var html = '<div class="sidebar__label">Bắt đầu</div><nav class="side-nav" aria-label="Bắt đầu">' +
@@ -430,8 +541,11 @@
         '<nav class="side-nav" aria-label="' + escapeHtml(group.label) + '">' +
         group.items.map(function (item) {
           var active = item.page === activePage;
-          return '<a href="' + item.href + '"' + (active ? ' class="is-active" aria-current="page"' : "") + ">" +
-            '<span class="ico" aria-hidden="true">' + item.icon + "</span>" + escapeHtml(item.text) + "</a>";
+          return '<a href="' + item.href + '" data-nav-page="' + escapeHtml(item.page) + '"' +
+            (active ? ' class="is-active" aria-current="page"' : "") + ">" +
+            '<span class="ico" aria-hidden="true">' + item.icon + "</span>" +
+            "<span>" + escapeHtml(item.text) + "</span>" +
+            todoBadgeHtml(counts[item.page]) + "</a>";
         }).join("") + "</nav>";
     }).join("");
 
@@ -439,8 +553,11 @@
       html += '<div class="sidebar__label">Tài khoản</div><nav class="side-nav" aria-label="Tài khoản">' +
         ACCOUNT_ITEMS.map(function (item) {
           var active = item.page === activePage;
-          return '<a href="' + item.href + '"' + (active ? ' class="is-active" aria-current="page"' : "") + ">" +
-            '<span class="ico" aria-hidden="true">' + item.icon + "</span>" + escapeHtml(item.text) + "</a>";
+          return '<a href="' + item.href + '" data-nav-page="' + escapeHtml(item.page) + '"' +
+            (active ? ' class="is-active" aria-current="page"' : "") + ">" +
+            '<span class="ico" aria-hidden="true">' + item.icon + "</span>" +
+            "<span>" + escapeHtml(item.text) + "</span>" +
+            todoBadgeHtml(counts[item.page]) + "</a>";
         }).join("") + "</nav>";
     }
 
@@ -500,6 +617,8 @@
     return true;
   }
 
+  var navChangeBound = false;
+
   function mountShell() {
     return API.ready().then(function () {
       var user = API.currentUser();
@@ -508,6 +627,10 @@
       renderSidebar(user);
       renderFooter(user);
       bindMobileNav();
+      if (!navChangeBound) {
+        navChangeBound = true;
+        document.addEventListener("agri:change", refreshNavBadges);
+      }
       document.dispatchEvent(new CustomEvent("agri:shell-ready", { detail: { user: user } }));
       return user;
     });
@@ -650,6 +773,7 @@
     homeFor: homeFor,
     logout: logout,
     mountShell: mountShell,
+    refreshNavBadges: refreshNavBadges,
     pageFiles: PAGE_FILES,
     setFieldError: setFieldError,
     clearErrors: clearErrors,
