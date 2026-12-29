@@ -129,6 +129,7 @@
     A.$("#lesson-updated").textContent = A.formatDate(lesson.updatedAt);
     A.$("#lesson-body").innerHTML = renderBody(lesson.content);
     injectLessonImages(lesson.id);
+    renderVideos(lesson.id);
 
     var btn = A.$("#mark-done");
     btn.classList.toggle("btn--primary", !isDone);
@@ -192,6 +193,53 @@
     API.update("users", state.user.id, { completedLessons: done });
     renderList();
     renderLesson();
+  }
+
+  /* Chỉ gọi tới YouTube khi người học bấm xem. */
+  function playVideo(card, video) {
+    var frame = document.createElement("iframe");
+    frame.className = "lesson-video__frame";
+    frame.src = "https://www.youtube-nocookie.com/embed/" + video.youtubeId +
+      "?autoplay=1&rel=0&hl=vi" + (video.end ? "&end=" + video.end : "");
+    frame.title = video.title;
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    card.querySelector(".lesson-video__play").replaceWith(frame);
+    frame.focus();
+  }
+
+  function renderVideos(lessonId) {
+    var host = A.$("#lesson-videos");
+    // Bấm "Đánh dấu đã học" vẽ lại bài: giữ nguyên video đang phát.
+    if (!host || host.dataset.lessonId === lessonId) return;
+    host.dataset.lessonId = lessonId;
+
+    var videos = (window.AGRI_LESSON_VIDEOS || []).filter(function (v) { return v.lessonId === lessonId; });
+    host.hidden = !videos.length;
+    if (!videos.length) {
+      host.innerHTML = "";
+      return;
+    }
+
+    host.innerHTML = '<h3 id="lesson-videos-title">Xem video trước khi đọc</h3>' +
+      '<div class="lesson-videos__grid">' + videos.map(function (v) {
+        return '<div class="lesson-video">' +
+          '<button type="button" class="lesson-video__play" aria-label="Phát video: ' + A.esc(v.title) + '">' +
+            '<span class="lesson-video__icon" aria-hidden="true">▶</span>' +
+            '<span class="lesson-video__time">' + A.esc(v.length) + "</span></button>" +
+          "<strong>" + A.esc(v.title) + "</strong>" +
+          "<p>" + A.esc(v.focus) + "</p>" +
+          '<p class="lesson-video__source">Nguồn: kênh YouTube ' + A.esc(v.channel) +
+            (v.sponsor ? " · có giới thiệu sản phẩm của " + A.esc(v.sponsor) : "") +
+            ' · <a href="https://www.youtube.com/watch?v=' + v.youtubeId +
+            '" target="_blank" rel="noopener">Mở trên YouTube</a></p></div>';
+      }).join("") + "</div>" +
+      '<p class="lesson-videos__note">Video do các kênh khác thực hiện, dùng để tham khảo. Số liệu có thể khác theo vùng và mùa vụ, khi làm bài hãy theo giáo trình.</p>';
+
+    A.$$(".lesson-video", host).forEach(function (card, i) {
+      card.querySelector(".lesson-video__play").addEventListener("click", function () { playVideo(card, videos[i]); });
+    });
   }
 
   function lessonImagesFor(lessonId) {

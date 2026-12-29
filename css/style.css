@@ -1797,6 +1797,76 @@ kbd {
   text-align: center;
 }
 
+/* Video tham khảo đầu bài giảng */
+.lesson-videos {
+  margin: 0 0 24px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--green-50);
+}
+
+.lesson-videos[hidden] { display: none; }
+.lesson-videos h3 { margin: 0 0 12px; font-size: 1.05rem; }
+
+.lesson-videos__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+}
+
+.lesson-video { min-width: 0; font-size: 0.9rem; }
+.lesson-video:has(.lesson-video__frame) { grid-column: 1 / -1; }
+.lesson-video strong { display: block; margin-top: 10px; line-height: 1.4; }
+.lesson-video p { margin: 4px 0 0; line-height: 1.5; }
+.lesson-video .lesson-video__source,
+.lesson-videos__note { font-size: 0.8rem; color: var(--ink-500); }
+.lesson-videos__note { margin: 14px 0 0; }
+
+.lesson-video__play,
+.lesson-video__frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--r-md);
+}
+
+.lesson-video__play {
+  position: relative;
+  background: linear-gradient(135deg, var(--green-600), var(--green-900));
+  color: #fff;
+  cursor: pointer;
+}
+
+.lesson-video__play:focus-visible { outline: 3px solid var(--green-500); outline-offset: 3px; }
+
+.lesson-video__icon {
+  position: absolute;
+  inset: 0;
+  width: 56px;
+  height: 56px;
+  margin: auto;
+  padding-left: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--green-700);
+  font-size: 1.3rem;
+}
+
+.lesson-video__play:hover .lesson-video__icon { background: var(--green-100); }
+
+.lesson-video__time {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(10, 20, 14, 0.75);
+  font-size: 0.78rem;
+}
+
 .lesson-figure-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
