@@ -453,6 +453,27 @@ kbd {
   border-radius: var(--r-pill);
 }
 
+.side-nav a .count--todo {
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e53935;
+  color: #ffffff;
+  font-size: 0.73rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px rgba(229, 57, 53, 0.32);
+  flex: none;
+}
+
+.side-nav a .count--todo[hidden] {
+  display: none;
+}
+
 .main {
   flex: 1;
   min-width: 0;
