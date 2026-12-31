@@ -268,78 +268,164 @@
   /* ================= THÔNG BÁO ================= */
 
   function initNotifications() {
-    var unreadOnly = false;
+    var view = "all";
+    var isStaff = state.user.role !== "student";
     var filter = A.$("#notif-filter");
+    var host = A.$("#notif-list");
+
     filter.addEventListener("click", function (event) {
       var btn = event.target.closest("[data-filter]");
-      if (!btn) return;
-      unreadOnly = btn.dataset.filter === "unread";
-      A.$$("[data-filter]", filter).forEach(function (b) { b.classList.toggle("is-active", b === btn); });
-      render();
+      if (btn) show(btn.dataset.filter);
     });
 
     A.$("#notif-mark-all").addEventListener("click", function () {
-      API.notificationsFor(state.user.id).forEach(function (n) {
-        if (!n.read) API.update("notifications", n.id, { read: true });
+      markRead(inbox().filter(function (n) { return !n.read; }).map(function (n) { return n.id; })).then(function (done) {
+        if (done) A.toast("success", "Đã đánh dấu tất cả", "Mọi thông báo được chuyển sang trạng thái đã đọc.");
       });
-      A.toast("success", "Đã đánh dấu tất cả", "Mọi thông báo được chuyển sang trạng thái đã đọc.");
-      render();
-      refreshTopbarDot();
     });
+
+    host.addEventListener("click", function (event) {
+      var btn = event.target.closest("[data-read], [data-recall]");
+      if (!btn) return;
+      if (btn.dataset.read) markRead([btn.dataset.read]);
+      else recall(btn.dataset.recall);
+    });
+
+    if (isStaff) {
+      A.$("#notif-compose").hidden = false;
+      A.$('[data-filter="sent"]', filter).hidden = false;
+      A.$("#notif-compose").addEventListener("click", function () {
+        openComposer(function () { show("sent"); });
+      });
+    }
 
     render();
 
+    function inbox() { return API.notificationsFor(state.user.id); }
+
+    function show(next) {
+      view = next;
+      A.$$("[data-filter]", filter).forEach(function (b) { b.classList.toggle("is-active", b.dataset.filter === view); });
+      render();
+    }
+
+    function markRead(ids) {
+      return API.markNotificationsRead(ids).then(function () {
+        render();
+        return true;
+      }).catch(function (err) {
+        A.toast("error", "Chưa đánh dấu được", err.message);
+        render();
+        return false;
+      });
+    }
+
+    function recall(id) {
+      A.confirm({
+        title: "Thu hồi thông báo",
+        message: "Thông báo sẽ biến mất ở mọi người nhận và không khôi phục được.",
+        confirmText: "Thu hồi",
+        danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        API.deleteAnnouncement(id).then(function () {
+          A.toast("success", "Đã thu hồi thông báo");
+          render();
+        }).catch(function (err) { A.toast("error", "Chưa thu hồi được", err.message); });
+      });
+    }
+
     function render() {
-      var rows = API.notificationsFor(state.user.id)
-        .filter(function (n) { return !unreadOnly || !n.read; });
+      var all = inbox();
+      var unread = all.filter(function (n) { return !n.read; });
+      A.$("#notif-count").textContent = unread.length ? unread.length + " chưa đọc" : "Đã đọc tất cả";
+      A.$("#notif-count").className = unread.length ? "badge badge--warning" : "badge badge--success";
 
-      var unread = API.notificationsFor(state.user.id).filter(function (n) { return !n.read; }).length;
-      A.$("#notif-count").textContent = unread ? unread + " chưa đọc" : "Đã đọc tất cả";
-      A.$("#notif-count").className = unread ? "badge badge--warning" : "badge badge--success";
-
-      var host = A.$("#notif-list");
+      var rows = view === "sent" ? API.sentAnnouncements() : view === "unread" ? unread : all;
       if (!rows.length) {
-        host.innerHTML = A.emptyState({
-          icon: "◔",
-          title: unreadOnly ? "Không có thông báo chưa đọc" : "Chưa có thông báo",
-          text: "Các cập nhật về bài giảng, lịch mùa vụ và bài chấm sẽ xuất hiện tại đây."
-        });
+        host.innerHTML = view === "sent"
+          ? A.emptyState({ icon: "◔", title: "Chưa gửi thông báo nào", text: "Bấm “Gửi thông báo” để soạn thông báo đầu tiên." })
+          : A.emptyState({
+            icon: "◔",
+            title: view === "unread" ? "Không có thông báo chưa đọc" : "Chưa có thông báo",
+            text: "Các cập nhật về bài giảng, lịch mùa vụ và bài chấm sẽ xuất hiện tại đây."
+          });
         return;
       }
-
-      host.innerHTML = rows.map(function (n) {
-        var icon = n.type === "warning" ? "!" : n.type === "success" ? "✓" : "i";
-        return '<article class="notif' + (n.read ? "" : " is-unread") + ' notif--' + A.esc(n.type || "info") + '">' +
-          '<span class="notif__ico" aria-hidden="true">' + icon + "</span>" +
-          '<div class="notif__body"><div class="notif__title">' + A.esc(n.title) + "</div>" +
-          '<p class="notif__text">' + A.esc(n.body) + "</p>" +
-          '<span class="notif__time">' + A.relativeTime(n.createdAt) + "</span></div>" +
-          '<div class="notif__actions">' +
-          (n.read ? "" : '<button class="btn btn--link btn--sm" type="button" data-read="' + n.id + '">Đã đọc</button>') +
-          "</div></article>";
-      }).join("");
-
-      A.$$("[data-read]", host).forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          API.update("notifications", btn.dataset.read, { read: true });
-          render();
-          refreshTopbarDot();
-        });
-      });
+      host.innerHTML = rows.map(view === "sent" ? sentItem : inboxItem).join("");
     }
   }
 
-  function refreshTopbarDot() {
-    var unread = API.notificationsFor(state.user.id).filter(function (n) { return !n.read; }).length;
-    var bell = A.$('.topbar__right .icon-btn[href="notifications.html"]');
-    if (!bell) return;
-    var dot = bell.querySelector(".dot");
-    if (unread && !dot) {
-      var span = document.createElement("span");
-      span.className = "dot";
-      bell.appendChild(span);
-    } else if (!unread && dot) {
-      dot.remove();
-    }
+  function notifItem(n, unread, meta, action) {
+    var icon = n.type === "warning" ? "!" : n.type === "success" ? "✓" : "i";
+    return '<article class="notif' + (unread ? " is-unread" : "") + ' notif--' + A.esc(n.type || "info") + '">' +
+      '<span class="notif__ico" aria-hidden="true">' + icon + "</span>" +
+      '<div class="notif__body"><div class="notif__title">' + A.esc(n.title) + "</div>" +
+      '<p class="notif__text">' + A.esc(n.body) + "</p>" +
+      '<span class="notif__time">' + meta.concat(A.relativeTime(n.createdAt)).map(A.esc).join(" · ") + "</span></div>" +
+      '<div class="notif__actions">' + action + "</div></article>";
+  }
+
+  function senderText(n) { return n.senderName + " (" + A.roleLabel(n.senderRole) + ")"; }
+
+  function inboxItem(n) {
+    return notifItem(n, !n.read, n.senderName ? [senderText(n)] : [],
+      n.read ? "" : '<button class="btn btn--link btn--sm" type="button" data-read="' + A.esc(n.id) + '">Đã đọc</button>');
+  }
+
+  function sentItem(n) {
+    var meta = ["Gửi " + AUDIENCES[n.audience], n.readCount + " người đã đọc"];
+    // Quản trị viên thấy cả thông báo do người khác gửi
+    if (n.senderId !== state.user.id) meta.unshift(senderText(n));
+    return notifItem(n, false, meta,
+      '<button class="btn btn--link btn--sm" type="button" data-recall="' + A.esc(n.id) + '">Thu hồi</button>');
+  }
+
+  var AUDIENCES = { students: "toàn bộ sinh viên", all: "mọi người" };
+
+  function openComposer(onSent) {
+    var isAdmin = state.user.role === "admin";
+    var audience = isAdmin
+      ? '<select class="select" id="an-audience" name="audience"><option value="all">Mọi người</option>' +
+        '<option value="students">Toàn bộ sinh viên</option></select>'
+      : '<input class="input" id="an-audience" value="Toàn bộ sinh viên" disabled>';
+    var error = '<span class="field__error" role="alert"></span></div>';
+
+    var modal = A.openModal({
+      title: "Gửi thông báo",
+      body: '<form id="an-form" class="form-grid" novalidate>' +
+        '<div class="field"><label for="an-audience">Người nhận</label>' + audience + error +
+        '<div class="field"><label for="an-type">Mức độ</label><select class="select" id="an-type" name="type">' +
+        '<option value="info">Thông thường</option><option value="warning">Quan trọng</option></select></div>' +
+        '<div class="field full"><label for="an-title">Tiêu đề</label>' +
+        '<input class="input" id="an-title" name="title" maxlength="120" autocomplete="off" placeholder="Ví dụ: Nghỉ học thứ Sáu">' + error +
+        '<div class="field full"><label for="an-body">Nội dung</label>' +
+        '<textarea class="textarea" id="an-body" name="body" rows="5" maxlength="1000"></textarea>' + error + "</form>",
+      actions: '<button class="btn btn--ghost" type="button" data-act="cancel">Hủy</button>' +
+        '<button class="btn btn--primary" type="submit" form="an-form">Gửi</button>'
+    });
+    var form = modal.querySelector("form");
+    var submit = modal.querySelector('[type="submit"]');
+    modal.querySelector('[data-act="cancel"]').addEventListener("click", A.closeModal);
+    form.elements.title.focus();
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (submit.disabled) return;
+      A.clearErrors(form);
+      submit.disabled = true;
+      API.sendAnnouncement(A.formValues(form)).then(function (sent) {
+        if (form.isConnected) A.closeModal();
+        A.toast("success", "Đã gửi thông báo", "Gửi tới " + AUDIENCES[sent.audience] + ".");
+        onSent();
+      }).catch(function (err) {
+        submit.disabled = false;
+        var fields = err.fields || {};
+        Object.keys(fields).forEach(function (name) {
+          if (form.elements[name]) A.setFieldError(form.elements[name], fields[name]);
+        });
+        if (!err.fields) A.toast("error", "Chưa gửi được", err.message);
+      });
+    });
   }
 })();

@@ -22,6 +22,8 @@
   var readyPromise = null;
   var authUser = null;
   var serverInfo = null;
+  // Thông báo chung nằm ở máy chủ, không lưu vào localStorage
+  var announcements = { inbox: [], sent: [] };
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -180,7 +182,8 @@
           .catch(function () {
             db.users = [];
             applyLocalUser(authUser);
-          });
+          })
+          .then(loadAnnouncements);
       })
       .catch(function (err) {
         console.warn("[AgriAPI] Không xác thực được phiên đăng nhập:", err && err.message);
@@ -188,6 +191,17 @@
         serverInfo = null;
         db.users = [];
       });
+  }
+
+  function loadAnnouncements() {
+    // Gọi trong chuỗi promise: lỗi ở đây không được làm mất phiên đăng nhập
+    return Promise.resolve().then(function () {
+      return authClient().announcements();
+    }).then(function (result) {
+      announcements = { inbox: result.announcements || [], sent: result.sent || [] };
+    }).catch(function (err) {
+      console.warn("[AgriAPI] Không tải được thông báo chung:", err && err.message);
+    });
   }
 
   function bootstrap() {
@@ -381,9 +395,36 @@
   }
 
   function notificationsFor(userId, includeGlobal) {
-    return where("notifications", function (n) {
+    var rows = where("notifications", function (n) {
       return n.userId === userId || (includeGlobal !== false && n.userId === null);
-    }).sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+    });
+    if (includeGlobal !== false && authUser && String(userId) === String(authUser.id)) {
+      rows = rows.concat(clone(announcements.inbox));
+    }
+    return rows.sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+  }
+
+  /* Đánh dấu đã đọc cho cả thông báo cục bộ lẫn thông báo chung */
+  function markNotificationsRead(ids) {
+    var shared = announcements.inbox.filter(function (a) { return !a.read && ids.indexOf(a.id) >= 0; });
+    ids.forEach(function (id) {
+      if (find("notifications", id)) update("notifications", id, { read: true });
+    });
+    if (!shared.length) return Promise.resolve();
+    return authClient().readAnnouncements(shared.map(function (a) { return a.id; })).then(function () {
+      shared.forEach(function (a) { a.read = true; });
+      document.dispatchEvent(new CustomEvent("agri:change"));
+    });
+  }
+
+  function sendAnnouncement(payload) {
+    return authClient().sendAnnouncement(payload).then(function (row) {
+      return loadAnnouncements().then(function () { return row; });
+    });
+  }
+
+  function deleteAnnouncement(id) {
+    return authClient().deleteAnnouncement(id).then(loadAnnouncements);
   }
 
   window.AgriAPI = {
@@ -403,6 +444,10 @@
     session: session,
     loggedIn: loggedIn,
     notificationsFor: notificationsFor,
+    markNotificationsRead: markNotificationsRead,
+    sentAnnouncements: function () { return clone(announcements.sent); },
+    sendAnnouncement: sendAnnouncement,
+    deleteAnnouncement: deleteAnnouncement,
     logActivity: logActivity,
     uid: uid,
     nowISO: nowISO,

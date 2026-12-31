@@ -486,6 +486,84 @@
     return { ok: true };
   }
 
+  /* ---------- Thông báo chung ---------- */
+
+  function announcementRows() {
+    // Bản lưu cũ trên trình duyệt chưa có mục này
+    if (!Array.isArray(store().announcements)) store().announcements = [];
+    return store().announcements;
+  }
+
+  function canReceive(user, row) {
+    return (row.audience === "all" || user.role === "student") && String(row.senderId) !== String(user.id);
+  }
+
+  function announcementView(row, extra) {
+    var view = Object.assign({}, row, extra);
+    delete view.readBy;
+    return view;
+  }
+
+  function listAnnouncements() {
+    var user = requireAuth();
+    var rows = announcementRows();
+    return {
+      announcements: rows.filter(function (a) { return canReceive(user, a); }).map(function (a) {
+        return announcementView(a, { read: a.readBy.indexOf(user.id) >= 0 });
+      }),
+      sent: user.role === "student" ? [] : rows.filter(function (a) {
+        return user.role === "admin" || String(a.senderId) === String(user.id);
+      }).map(function (a) { return announcementView(a, { readCount: a.readBy.length }); })
+    };
+  }
+
+  function createAnnouncement(body) {
+    var user = requireStaff();
+    var title = text(body.title, 121);
+    var content = text(body.body, 1001);
+    var audience = body.audience === undefined ? "students" : body.audience;
+    var errors = {};
+    if (title.length < 3) errors.title = "Tiêu đề phải có ít nhất 3 ký tự.";
+    else if (title.length > 120) errors.title = "Tiêu đề tối đa 120 ký tự.";
+    if (content.length < 3) errors.body = "Nội dung phải có ít nhất 3 ký tự.";
+    else if (content.length > 1000) errors.body = "Nội dung tối đa 1000 ký tự.";
+    if (audience !== "students" && audience !== "all") errors.audience = "Người nhận không hợp lệ.";
+    var first = Object.keys(errors)[0];
+    if (first) throw fail(400, "VALIDATION", errors[first], errors);
+    if (audience === "all" && user.role !== "admin") {
+      throw fail(403, "FORBIDDEN", "Chỉ quản trị viên mới được gửi thông báo cho mọi người.");
+    }
+    var row = {
+      id: uid("an"), senderId: user.id, senderName: user.name, senderRole: user.role, audience: audience,
+      type: body.type === "warning" ? "warning" : "info", title: title, body: content, createdAt: nowISO(), readBy: []
+    };
+    announcementRows().unshift(row);
+    saveStore();
+    return { announcement: announcementView(row) };
+  }
+
+  function readAnnouncements(body) {
+    var user = requireAuth();
+    if (!Array.isArray(body.ids)) throw fail(400, "VALIDATION", "Danh sách thông báo không hợp lệ.");
+    announcementRows().forEach(function (a) {
+      if (body.ids.indexOf(a.id) >= 0 && canReceive(user, a) && a.readBy.indexOf(user.id) < 0) a.readBy.push(user.id);
+    });
+    saveStore();
+    return { ok: true };
+  }
+
+  function deleteAnnouncement(id) {
+    var user = requireStaff();
+    var row = announcementRows().filter(function (a) { return a.id === id; })[0];
+    if (!row) throw fail(404, "ANNOUNCEMENT_NOT_FOUND", "Không tìm thấy thông báo.");
+    if (user.role !== "admin" && String(row.senderId) !== String(user.id)) {
+      throw fail(403, "FORBIDDEN", "Bạn chỉ thu hồi được thông báo do mình gửi.");
+    }
+    store().announcements = announcementRows().filter(function (a) { return a !== row; });
+    saveStore();
+    return { ok: true };
+  }
+
   /* ---------- Lớp học ---------- */
 
   function classById(id) {
@@ -1461,6 +1539,12 @@
       match = p.match(/^\/admin\/users\/([^/]+)$/);
       if (match && m === "PATCH") return adminUpdate(decodeURIComponent(match[1]), data);
       if (match && m === "DELETE") return adminDelete(decodeURIComponent(match[1]));
+
+      if (p === "/announcements" && m === "GET") return listAnnouncements();
+      if (p === "/announcements" && m === "POST") return createAnnouncement(data);
+      if (p === "/announcements/read" && m === "POST") return readAnnouncements(data);
+      match = p.match(/^\/announcements\/([^/]+)$/);
+      if (match && m === "DELETE") return deleteAnnouncement(decodeURIComponent(match[1]));
 
       if (p === "/staff/teachers" && m === "GET") {
         requireAdmin();

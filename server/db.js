@@ -191,6 +191,26 @@ function createStore(dbPath) {
     );
     CREATE INDEX IF NOT EXISTS idx_student_feedback_user ON student_feedback(class_id, user_id);
 
+    /* Thông báo chung: giảng viên gửi sinh viên, quản trị gửi mọi người */
+    CREATE TABLE IF NOT EXISTS announcements (
+      id TEXT PRIMARY KEY,
+      sender_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      sender_name TEXT NOT NULL,
+      sender_role TEXT NOT NULL,
+      audience TEXT NOT NULL CHECK (audience IN ('students', 'all')),
+      type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_announcements_created ON announcements(created_at);
+
+    CREATE TABLE IF NOT EXISTS announcement_reads (
+      announcement_id TEXT NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      PRIMARY KEY (announcement_id, user_id)
+    );
+
     /* MSSV là định danh duy nhất; tài khoản giáo viên/admin để trống nên dùng unique index có điều kiện. */
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_student_code
       ON users(student_code) WHERE student_code <> '';
@@ -1512,6 +1532,74 @@ function createStore(dbPath) {
     }));
   }
 
+  /* ---------- Thông báo chung ---------- */
+
+  const ANNOUNCEMENT_LIMIT = 100;
+
+  function mapAnnouncement(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      senderId: row.sender_id || null,
+      senderName: row.sender_name,
+      senderRole: row.sender_role,
+      audience: row.audience,
+      type: row.type,
+      title: row.title,
+      body: row.body,
+      createdAt: row.created_at
+    };
+  }
+
+  /* Thông báo người dùng được nhận, trừ thông báo do chính họ gửi */
+  function listAnnouncements(user) {
+    return db.prepare(`
+      SELECT a.*, r.user_id AS read_by
+      FROM announcements a
+      LEFT JOIN announcement_reads r ON r.announcement_id = a.id AND r.user_id = ?
+      WHERE (a.audience = 'all' OR ? = 'student') AND a.sender_id IS NOT ?
+      ORDER BY a.created_at DESC LIMIT ?
+    `).all(user.id, user.role, user.id, ANNOUNCEMENT_LIMIT)
+      .map((row) => Object.assign(mapAnnouncement(row), { read: !!row.read_by }));
+  }
+
+  /* Quản trị viên thấy mọi thông báo đã gửi, giảng viên chỉ thấy của mình */
+  function listSentAnnouncements(user) {
+    return db.prepare(`
+      SELECT a.*, (SELECT COUNT(*) FROM announcement_reads r WHERE r.announcement_id = a.id) AS read_count
+      FROM announcements a
+      WHERE ? = 'admin' OR a.sender_id = ?
+      ORDER BY a.created_at DESC LIMIT ?
+    `).all(user.role, user.id, ANNOUNCEMENT_LIMIT)
+      .map((row) => Object.assign(mapAnnouncement(row), { readCount: Number(row.read_count) }));
+  }
+
+  function getAnnouncement(id) {
+    return mapAnnouncement(db.prepare("SELECT * FROM announcements WHERE id = ?").get(String(id)));
+  }
+
+  function createAnnouncement(sender, data) {
+    const id = "an_" + randomId(8);
+    db.prepare(`
+      INSERT INTO announcements (id, sender_id, sender_name, sender_role, audience, type, title, body, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, sender.id, sender.name, sender.role, data.audience, data.type, data.title, data.body, nowISO());
+    return getAnnouncement(id);
+  }
+
+  function markAnnouncementsRead(user, ids) {
+    const insert = db.prepare(`
+      INSERT OR IGNORE INTO announcement_reads (announcement_id, user_id)
+      SELECT id, ? FROM announcements
+      WHERE id = ? AND (audience = 'all' OR ? = 'student') AND sender_id IS NOT ?
+    `);
+    ids.forEach((id) => insert.run(user.id, id, user.role, user.id));
+  }
+
+  function deleteAnnouncement(id) {
+    return db.prepare("DELETE FROM announcements WHERE id = ?").run(String(id)).changes > 0;
+  }
+
   return {
     raw: db,
     SESSION_TTL,
@@ -1567,6 +1655,12 @@ function createStore(dbPath) {
     computeClassAnalytics,
     getStudentProfile,
     classComparison,
+    listAnnouncements,
+    listSentAnnouncements,
+    getAnnouncement,
+    createAnnouncement,
+    markAnnouncementsRead,
+    deleteAnnouncement,
     close: () => db.close()
   };
 }

@@ -197,6 +197,10 @@ Tất cả yêu cầu cần đăng nhập; `staff` = giảng viên hoặc quản
 | `PATCH` | `/api/submissions/:id/grade` | staff sở hữu | Lưu điểm (0–10) và nhận xét; bỏ trống điểm = chưa chấm |
 | `GET` | `/api/students/:id/profile?classId=` | staff hoặc chính sinh viên | Hồ sơ học tập, lịch sử, thống kê |
 | `POST` | `/api/students/:id/feedback` | staff | Thêm nhận xét cho sinh viên |
+| `GET` | `/api/announcements` | Đã đăng nhập | Thông báo chung được nhận; staff có thêm danh sách đã gửi |
+| `POST` | `/api/announcements` | staff | Gửi thông báo: giảng viên → toàn bộ sinh viên, quản trị → mọi người hoặc sinh viên |
+| `POST` | `/api/announcements/read` | Đã đăng nhập | Đánh dấu đã đọc theo từng tài khoản |
+| `DELETE` | `/api/announcements/:id` | người gửi hoặc admin | Thu hồi thông báo |
 | `GET` | `/api/analytics/classes` | staff | So sánh điểm TB & hoàn thành giữa các lớp |
 | `GET` | `/api/staff/teachers` | admin | Danh sách giảng viên để phân công |
 | `GET` | `/api/staff/students?q=` | staff | Tìm sinh viên theo tên/MSSV/email khi thêm vào lớp |

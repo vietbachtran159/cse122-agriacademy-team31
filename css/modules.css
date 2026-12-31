@@ -504,6 +504,7 @@
 .pending-card .meta { font-size: 0.78rem; color: var(--ink-500); }
 
 /* ---------- Thông báo ---------- */
+#notif-compose[hidden], #notif-filter [hidden] { display: none; }
 .notif-list { display: flex; flex-direction: column; }
 
 .notif {
@@ -544,7 +545,7 @@
 
 .notif__body { min-width: 0; flex: 1; }
 .notif__title { font-size: 0.9rem; font-weight: 600; color: var(--ink-900); }
-.notif__text { font-size: 0.84rem; color: var(--ink-500); margin: 2px 0 4px; }
+.notif__text { font-size: 0.84rem; color: var(--ink-500); margin: 2px 0 4px; white-space: pre-line; overflow-wrap: anywhere; }
 .notif__time { font-size: 0.74rem; color: var(--ink-400); }
 .notif__actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
 

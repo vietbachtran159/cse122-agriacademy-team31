@@ -27,6 +27,7 @@
           </div>
           <div class="page-head__actions">
             <button class="btn btn--ghost" type="button" id="notif-mark-all">Đánh dấu tất cả đã đọc</button>
+            <button class="btn btn--primary" type="button" id="notif-compose" hidden>Gửi thông báo</button>
           </div>
         </div>
 
@@ -34,6 +35,7 @@
           <div class="tabs" id="notif-filter" style="margin:0;border:0;gap:6px">
             <button class="pill is-active" type="button" data-filter="all">Tất cả</button>
             <button class="pill" type="button" data-filter="unread">Chưa đọc</button>
+            <button class="pill" type="button" data-filter="sent" hidden>Đã gửi</button>
           </div>
           <span class="badge badge--warning" id="notif-count">Đang tải…</span>
         </div>
@@ -47,7 +49,7 @@
 
         <div class="callout callout--info mt-2">
           <span class="ico" aria-hidden="true">i</span>
-          <span>Thông báo hệ thống (không gắn người nhận) được gửi tới mọi tài khoản. Thông báo cá nhân chỉ hiển thị với người nhận.</span>
+          <span data-static-text="Bản demo: thông báo gửi đi chỉ hiện với các tài khoản đăng nhập trên trình duyệt này, chưa tới máy khác.">Giảng viên gửi được thông báo cho toàn bộ sinh viên. Quản trị viên gửi được cho mọi người. Thông báo cá nhân chỉ hiển thị với người nhận.</span>
         </div>
       </main>
     </div>

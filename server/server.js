@@ -942,6 +942,59 @@ async function handleStudentSearch(req, res, url) {
   sendJson(res, 200, { students: store.searchStudents(query, 20) });
 }
 
+/* ---------- Thông báo chung ---------- */
+
+/* Người gửi quyết định phạm vi: giảng viên chỉ gửi được cho sinh viên */
+function readAnnouncement(body, user) {
+  const title = cleanText(body.title, 121);
+  if (title.length < 3) throw fieldError("title", "Tiêu đề phải có ít nhất 3 ký tự.");
+  if (title.length > 120) throw fieldError("title", "Tiêu đề tối đa 120 ký tự.");
+  const text = cleanText(body.body, 1001);
+  if (text.length < 3) throw fieldError("body", "Nội dung phải có ít nhất 3 ký tự.");
+  if (text.length > 1000) throw fieldError("body", "Nội dung tối đa 1000 ký tự.");
+  const audience = body.audience === undefined ? "students" : body.audience;
+  if (audience !== "students" && audience !== "all") throw fieldError("audience", "Người nhận không hợp lệ.");
+  if (audience === "all" && user.role !== "admin") {
+    throw new HttpError(403, "FORBIDDEN", "Chỉ quản trị viên mới được gửi thông báo cho mọi người.");
+  }
+  return { title, body: text, audience, type: body.type === "warning" ? "warning" : "info" };
+}
+
+async function handleListAnnouncements(req, res) {
+  const auth = requireAuth(req);
+  const isStaff = auth.user.role !== "student";
+  sendJson(res, 200, {
+    announcements: store.listAnnouncements(auth.user),
+    sent: isStaff ? store.listSentAnnouncements(auth.user) : []
+  });
+}
+
+async function handleCreateAnnouncement(req, res) {
+  const auth = requireStaff(req);
+  const data = readAnnouncement(await readJson(req), auth.user);
+  rateLimit("announce:" + auth.user.id, 10, 10 * 60 * 1000);
+  sendJson(res, 201, { announcement: store.createAnnouncement(auth.user, data) });
+}
+
+async function handleReadAnnouncements(req, res) {
+  const auth = requireAuth(req);
+  const body = await readJson(req);
+  if (!Array.isArray(body.ids)) throw fieldError("ids", "Danh sách thông báo không hợp lệ.");
+  store.markAnnouncementsRead(auth.user, body.ids.slice(0, 200).map(String));
+  sendJson(res, 200, { ok: true });
+}
+
+async function handleDeleteAnnouncement(req, res, id) {
+  const auth = requireStaff(req);
+  const target = store.getAnnouncement(id);
+  if (!target) throw new HttpError(404, "ANNOUNCEMENT_NOT_FOUND", "Không tìm thấy thông báo.");
+  if (auth.user.role !== "admin" && target.senderId !== auth.user.id) {
+    throw new HttpError(403, "FORBIDDEN", "Bạn chỉ thu hồi được thông báo do mình gửi.");
+  }
+  store.deleteAnnouncement(id);
+  sendJson(res, 200, { ok: true });
+}
+
 function decodeParam(value) {
   try {
     return decodeURIComponent(value);
@@ -1064,6 +1117,12 @@ async function handleApi(req, res, url) {
 
   m = pathname.match(/^\/api\/students\/([^/]+)\/feedback$/);
   if (m && method === "POST") return handleAddFeedback(req, res, decodeParam(m[1]));
+
+  if (method === "GET" && pathname === "/api/announcements") return handleListAnnouncements(req, res);
+  if (method === "POST" && pathname === "/api/announcements") return handleCreateAnnouncement(req, res);
+  if (method === "POST" && pathname === "/api/announcements/read") return handleReadAnnouncements(req, res);
+  m = pathname.match(/^\/api\/announcements\/([^/]+)$/);
+  if (m && method === "DELETE") return handleDeleteAnnouncement(req, res, decodeParam(m[1]));
 
   if (method === "GET" && pathname === "/api/analytics/classes") return handleClassComparison(req, res);
   if (method === "GET" && pathname === "/api/staff/teachers") return handleTeacherOptions(req, res);

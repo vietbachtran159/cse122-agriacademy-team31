@@ -129,6 +129,22 @@
       return request("DELETE", "/admin/users/" + encodeURIComponent(id));
     },
 
+    announcements: function () {
+      return request("GET", "/announcements");
+    },
+
+    sendAnnouncement: function (payload) {
+      return request("POST", "/announcements", payload).then(function (data) { return data.announcement; });
+    },
+
+    readAnnouncements: function (ids) {
+      return request("POST", "/announcements/read", { ids: ids });
+    },
+
+    deleteAnnouncement: function (id) {
+      return request("DELETE", "/announcements/" + encodeURIComponent(id));
+    },
+
     hasServer: function () {
       return location.protocol !== "file:";
     }
