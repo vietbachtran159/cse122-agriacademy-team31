@@ -201,6 +201,7 @@ function createStore(dbPath) {
       type TEXT NOT NULL,
       title TEXT NOT NULL,
       body TEXT NOT NULL,
+      pinned INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_announcements_created ON announcements(created_at);
@@ -215,6 +216,11 @@ function createStore(dbPath) {
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_student_code
       ON users(student_code) WHERE student_code <> '';
   `);
+
+  // Cơ sở dữ liệu tạo trước khi có tính năng ghim
+  if (!db.prepare("PRAGMA table_info(announcements)").all().some((col) => col.name === "pinned")) {
+    db.exec("ALTER TABLE announcements ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0");
+  }
 
   /* ---------- Seed từ db.json (tài khoản mẫu) ---------- */
 
@@ -1547,6 +1553,7 @@ function createStore(dbPath) {
       type: row.type,
       title: row.title,
       body: row.body,
+      pinned: Number(row.pinned) === 1,
       createdAt: row.created_at
     };
   }
@@ -1558,7 +1565,7 @@ function createStore(dbPath) {
       FROM announcements a
       LEFT JOIN announcement_reads r ON r.announcement_id = a.id AND r.user_id = ?
       WHERE (a.audience = 'all' OR ? = 'student') AND a.sender_id IS NOT ?
-      ORDER BY a.created_at DESC LIMIT ?
+      ORDER BY a.pinned DESC, a.created_at DESC LIMIT ?
     `).all(user.id, user.role, user.id, ANNOUNCEMENT_LIMIT)
       .map((row) => Object.assign(mapAnnouncement(row), { read: !!row.read_by }));
   }
@@ -1569,7 +1576,7 @@ function createStore(dbPath) {
       SELECT a.*, (SELECT COUNT(*) FROM announcement_reads r WHERE r.announcement_id = a.id) AS read_count
       FROM announcements a
       WHERE ? = 'admin' OR a.sender_id = ?
-      ORDER BY a.created_at DESC LIMIT ?
+      ORDER BY a.pinned DESC, a.created_at DESC LIMIT ?
     `).all(user.role, user.id, ANNOUNCEMENT_LIMIT)
       .map((row) => Object.assign(mapAnnouncement(row), { readCount: Number(row.read_count) }));
   }
@@ -1581,9 +1588,14 @@ function createStore(dbPath) {
   function createAnnouncement(sender, data) {
     const id = "an_" + randomId(8);
     db.prepare(`
-      INSERT INTO announcements (id, sender_id, sender_name, sender_role, audience, type, title, body, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(id, sender.id, sender.name, sender.role, data.audience, data.type, data.title, data.body, nowISO());
+      INSERT INTO announcements (id, sender_id, sender_name, sender_role, audience, type, title, body, pinned, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, sender.id, sender.name, sender.role, data.audience, data.type, data.title, data.body, data.pinned ? 1 : 0, nowISO());
+    return getAnnouncement(id);
+  }
+
+  function pinAnnouncement(id, pinned) {
+    db.prepare("UPDATE announcements SET pinned = ? WHERE id = ?").run(pinned ? 1 : 0, String(id));
     return getAnnouncement(id);
   }
 
@@ -1659,6 +1671,7 @@ function createStore(dbPath) {
     listSentAnnouncements,
     getAnnouncement,
     createAnnouncement,
+    pinAnnouncement,
     markAnnouncementsRead,
     deleteAnnouncement,
     close: () => db.close()

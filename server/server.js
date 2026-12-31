@@ -949,15 +949,15 @@ function readAnnouncement(body, user) {
   const title = cleanText(body.title, 121);
   if (title.length < 3) throw fieldError("title", "Tiêu đề phải có ít nhất 3 ký tự.");
   if (title.length > 120) throw fieldError("title", "Tiêu đề tối đa 120 ký tự.");
-  const text = cleanText(body.body, 1001);
+  const text = cleanText(body.body, 4001);
   if (text.length < 3) throw fieldError("body", "Nội dung phải có ít nhất 3 ký tự.");
-  if (text.length > 1000) throw fieldError("body", "Nội dung tối đa 1000 ký tự.");
+  if (text.length > 4000) throw fieldError("body", "Nội dung tối đa 4000 ký tự.");
   const audience = body.audience === undefined ? "students" : body.audience;
   if (audience !== "students" && audience !== "all") throw fieldError("audience", "Người nhận không hợp lệ.");
   if (audience === "all" && user.role !== "admin") {
     throw new HttpError(403, "FORBIDDEN", "Chỉ quản trị viên mới được gửi thông báo cho mọi người.");
   }
-  return { title, body: text, audience, type: body.type === "warning" ? "warning" : "info" };
+  return { title, body: text, audience, type: body.type === "warning" ? "warning" : "info", pinned: body.pinned === true };
 }
 
 async function handleListAnnouncements(req, res) {
@@ -984,13 +984,24 @@ async function handleReadAnnouncements(req, res) {
   sendJson(res, 200, { ok: true });
 }
 
-async function handleDeleteAnnouncement(req, res, id) {
+function requireAnnouncementOwner(req, id) {
   const auth = requireStaff(req);
   const target = store.getAnnouncement(id);
   if (!target) throw new HttpError(404, "ANNOUNCEMENT_NOT_FOUND", "Không tìm thấy thông báo.");
   if (auth.user.role !== "admin" && target.senderId !== auth.user.id) {
-    throw new HttpError(403, "FORBIDDEN", "Bạn chỉ thu hồi được thông báo do mình gửi.");
+    throw new HttpError(403, "FORBIDDEN", "Bạn chỉ thay đổi được thông báo do mình gửi.");
   }
+}
+
+async function handlePinAnnouncement(req, res, id) {
+  requireAnnouncementOwner(req, id);
+  const body = await readJson(req);
+  if (typeof body.pinned !== "boolean") throw fieldError("pinned", "Trạng thái ghim không hợp lệ.");
+  sendJson(res, 200, { announcement: store.pinAnnouncement(id, body.pinned) });
+}
+
+async function handleDeleteAnnouncement(req, res, id) {
+  requireAnnouncementOwner(req, id);
   store.deleteAnnouncement(id);
   sendJson(res, 200, { ok: true });
 }
@@ -1122,6 +1133,7 @@ async function handleApi(req, res, url) {
   if (method === "POST" && pathname === "/api/announcements") return handleCreateAnnouncement(req, res);
   if (method === "POST" && pathname === "/api/announcements/read") return handleReadAnnouncements(req, res);
   m = pathname.match(/^\/api\/announcements\/([^/]+)$/);
+  if (m && method === "PATCH") return handlePinAnnouncement(req, res, decodeParam(m[1]));
   if (m && method === "DELETE") return handleDeleteAnnouncement(req, res, decodeParam(m[1]));
 
   if (method === "GET" && pathname === "/api/analytics/classes") return handleClassComparison(req, res);

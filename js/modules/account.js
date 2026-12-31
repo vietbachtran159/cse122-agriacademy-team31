@@ -272,6 +272,12 @@
     var isStaff = state.user.role !== "student";
     var filter = A.$("#notif-filter");
     var host = A.$("#notif-list");
+    var card = host.closest(".card");
+
+    // Thông báo do người gửi nằm riêng thành thẻ, phía trên cập nhật tự động
+    var board = document.createElement("div");
+    board.className = "announce-list";
+    card.before(board);
 
     filter.addEventListener("click", function (event) {
       var btn = event.target.closest("[data-filter]");
@@ -284,11 +290,14 @@
       });
     });
 
-    host.addEventListener("click", function (event) {
-      var btn = event.target.closest("[data-read], [data-recall]");
-      if (!btn) return;
-      if (btn.dataset.read) markRead([btn.dataset.read]);
-      else recall(btn.dataset.recall);
+    [board, host].forEach(function (area) {
+      area.addEventListener("click", function (event) {
+        var btn = event.target.closest("[data-read], [data-recall], [data-pin]");
+        if (!btn) return;
+        if (btn.dataset.read) markRead([btn.dataset.read]);
+        else if (btn.dataset.pin) togglePin(btn.dataset.pin);
+        else recall(btn.dataset.recall);
+      });
     });
 
     if (isStaff) {
@@ -320,6 +329,13 @@
       });
     }
 
+    function togglePin(id) {
+      var row = API.sentAnnouncements().filter(function (n) { return n.id === id; })[0];
+      if (!row) return;
+      API.pinAnnouncement(id, !row.pinned).then(render)
+        .catch(function (err) { A.toast("error", "Chưa thay đổi được", err.message); });
+    }
+
     function recall(id) {
       A.confirm({
         title: "Thu hồi thông báo",
@@ -341,47 +357,116 @@
       A.$("#notif-count").textContent = unread.length ? unread.length + " chưa đọc" : "Đã đọc tất cả";
       A.$("#notif-count").className = unread.length ? "badge badge--warning" : "badge badge--success";
 
-      var rows = view === "sent" ? API.sentAnnouncements() : view === "unread" ? unread : all;
-      if (!rows.length) {
-        host.innerHTML = view === "sent"
-          ? A.emptyState({ icon: "◔", title: "Chưa gửi thông báo nào", text: "Bấm “Gửi thông báo” để soạn thông báo đầu tiên." })
-          : A.emptyState({
-            icon: "◔",
-            title: view === "unread" ? "Không có thông báo chưa đọc" : "Chưa có thông báo",
-            text: "Các cập nhật về bài giảng, lịch mùa vụ và bài chấm sẽ xuất hiện tại đây."
-          });
-        return;
-      }
-      host.innerHTML = rows.map(view === "sent" ? sentItem : inboxItem).join("");
+      var isSent = view === "sent";
+      var rows = isSent ? API.sentAnnouncements() : view === "unread" ? unread : all;
+      var posts = rows.filter(function (n) { return n.senderName; });
+      var updates = rows.filter(function (n) { return !n.senderName; });
+      posts.sort(function (a, b) { return Number(!!b.pinned) - Number(!!a.pinned); });
+
+      board.innerHTML = posts.map(function (n) { return announceCard(n, isSent ? sentActions(n) : inboxActions(n)); }).join("");
+      card.hidden = posts.length > 0 && !updates.length;
+      if (updates.length) host.innerHTML = updates.map(notifItem).join("");
+      else if (!posts.length) host.innerHTML = emptyFor(view);
     }
   }
 
-  function notifItem(n, unread, meta, action) {
+  function emptyFor(view) {
+    if (view === "sent") {
+      return A.emptyState({ icon: "◔", title: "Chưa gửi thông báo nào", text: "Bấm “Gửi thông báo” để soạn thông báo đầu tiên." });
+    }
+    return A.emptyState({
+      icon: "◔",
+      title: view === "unread" ? "Không có thông báo chưa đọc" : "Chưa có thông báo",
+      text: "Các cập nhật về bài giảng, lịch mùa vụ và bài chấm sẽ xuất hiện tại đây."
+    });
+  }
+
+  /* Cập nhật tự động của hệ thống: một dòng gọn */
+  function notifItem(n) {
     var icon = n.type === "warning" ? "!" : n.type === "success" ? "✓" : "i";
-    return '<article class="notif' + (unread ? " is-unread" : "") + ' notif--' + A.esc(n.type || "info") + '">' +
+    return '<article class="notif' + (n.read ? "" : " is-unread") + ' notif--' + A.esc(n.type || "info") + '">' +
       '<span class="notif__ico" aria-hidden="true">' + icon + "</span>" +
       '<div class="notif__body"><div class="notif__title">' + A.esc(n.title) + "</div>" +
       '<p class="notif__text">' + A.esc(n.body) + "</p>" +
-      '<span class="notif__time">' + meta.concat(A.relativeTime(n.createdAt)).map(A.esc).join(" · ") + "</span></div>" +
-      '<div class="notif__actions">' + action + "</div></article>";
+      '<span class="notif__time">' + A.relativeTime(n.createdAt) + "</span></div>" +
+      '<div class="notif__actions">' +
+      (n.read ? "" : '<button class="btn btn--link btn--sm" type="button" data-read="' + A.esc(n.id) + '">Đã đọc</button>') +
+      "</div></article>";
   }
 
-  function senderText(n) { return n.senderName + " (" + A.roleLabel(n.senderRole) + ")"; }
+  /* ---------- Thẻ thông báo ---------- */
 
-  function inboxItem(n) {
-    return notifItem(n, !n.read, n.senderName ? [senderText(n)] : [],
-      n.read ? "" : '<button class="btn btn--link btn--sm" type="button" data-read="' + A.esc(n.id) + '">Đã đọc</button>');
+  var AUDIENCES = { students: "Toàn bộ sinh viên", all: "Mọi người" };
+
+  function announceCard(n, actions) {
+    var isNew = n.read === false;
+    var tag = function (kind, label) { return '<span class="announce__tag announce__tag--' + kind + '">' + label + "</span>"; };
+    return '<article class="announce' + (isNew ? " is-new" : "") + '">' +
+      '<h2 class="announce__title">' + A.esc(n.title) +
+      (n.type === "warning" ? tag("important", "Quan trọng") : "") +
+      (n.pinned ? tag("pin", "Ghim") : "") + (isNew ? tag("new", "Mới") : "") + "</h2>" +
+      '<p class="announce__meta">' +
+      [A.formatDateTime(n.createdAt), n.senderName + " (" + A.roleLabel(n.senderRole) + ")", AUDIENCES[n.audience]].map(function (part) {
+        return A.esc(part);
+      }).join(" · ") + "</p>" +
+      '<div class="announce__body">' + formatBody(n.body) + "</div>" +
+      (actions ? '<div class="announce__actions">' + actions + "</div>" : "") + "</article>";
   }
 
-  function sentItem(n) {
-    var meta = ["Gửi " + AUDIENCES[n.audience], n.readCount + " người đã đọc"];
-    // Quản trị viên thấy cả thông báo do người khác gửi
-    if (n.senderId !== state.user.id) meta.unshift(senderText(n));
-    return notifItem(n, false, meta,
-      '<button class="btn btn--link btn--sm" type="button" data-recall="' + A.esc(n.id) + '">Thu hồi</button>');
+  function inboxActions(n) {
+    return n.read
+      ? '<span class="announce__read">✓ Bạn đã đọc</span>'
+      : '<button class="btn btn--primary" type="button" data-read="' + A.esc(n.id) + '">Tôi đã đọc</button>';
   }
 
-  var AUDIENCES = { students: "toàn bộ sinh viên", all: "mọi người" };
+  function sentActions(n) {
+    var id = A.esc(n.id);
+    return '<span class="announce__read">' + n.readCount + " người đã đọc</span>" +
+      '<button class="btn btn--ghost btn--sm" type="button" data-pin="' + id + '">' + (n.pinned ? "Bỏ ghim" : "Ghim") + "</button>" +
+      '<button class="btn btn--ghost btn--sm" type="button" data-recall="' + id + '">Thu hồi</button>';
+  }
+
+  /* **chữ đậm**, dòng "1. " là danh sách số, dòng "- " là gạch đầu dòng, dòng trống tách đoạn */
+  function formatBody(source) {
+    var html = "";
+    var list = "";
+    var para = [];
+    var inline = function (value) { return A.esc(value).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); };
+    function endPara() {
+      if (para.length) html += "<p>" + para.map(inline).join("<br>") + "</p>";
+      para = [];
+    }
+    function endList() {
+      if (list) html += "</" + list + ">";
+      list = "";
+    }
+    String(source || "").split(/\r?\n/).forEach(function (raw) {
+      var line = raw.trim();
+      var item = line.match(/^(?:(\d{1,3})[.)]|[-•])\s+(.+)$/);
+      if (!line) {
+        endPara();
+        return;
+      }
+      if (!item) {
+        endList();
+        para.push(line);
+        return;
+      }
+      endPara();
+      var kind = item[1] ? "ol" : "ul";
+      if (list !== kind) {
+        endList();
+        list = kind;
+        html += kind === "ol" ? '<ol start="' + Number(item[1]) + '">' : "<ul>";
+      }
+      html += "<li>" + inline(item[2]) + "</li>";
+    });
+    endPara();
+    endList();
+    return html;
+  }
+
+  /* ---------- Khung soạn ---------- */
 
   function openComposer(onSent) {
     var isAdmin = state.user.role === "admin";
@@ -393,21 +478,46 @@
 
     var modal = A.openModal({
       title: "Gửi thông báo",
+      wide: true,
       body: '<form id="an-form" class="form-grid" novalidate>' +
+        '<div class="field full"><label for="an-title">Tiêu đề</label>' +
+        '<input class="input" id="an-title" name="title" maxlength="120" autocomplete="off" placeholder="Ví dụ: Chốt kết quả bài tập lúc 23:59 ngày 03/01">' + error +
+        '<div class="field full"><label for="an-body">Nội dung</label>' +
+        '<div class="announce-tools">' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-format="bold"><strong>Chữ đậm</strong></button>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-format="ol">1. Đánh số</button>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-format="ul">• Gạch đầu dòng</button></div>' +
+        '<textarea class="textarea" id="an-body" name="body" rows="8" maxlength="4000"></textarea>' + error +
         '<div class="field"><label for="an-audience">Người nhận</label>' + audience + error +
         '<div class="field"><label for="an-type">Mức độ</label><select class="select" id="an-type" name="type">' +
         '<option value="info">Thông thường</option><option value="warning">Quan trọng</option></select></div>' +
-        '<div class="field full"><label for="an-title">Tiêu đề</label>' +
-        '<input class="input" id="an-title" name="title" maxlength="120" autocomplete="off" placeholder="Ví dụ: Nghỉ học thứ Sáu">' + error +
-        '<div class="field full"><label for="an-body">Nội dung</label>' +
-        '<textarea class="textarea" id="an-body" name="body" rows="5" maxlength="1000"></textarea>' + error + "</form>",
+        '<label class="check full"><input type="checkbox" name="pinned"><span>Ghim lên đầu danh sách</span></label>' +
+        '</form><div class="announce-preview" hidden><p class="announce-preview__label">Xem trước</p><div></div></div>',
       actions: '<button class="btn btn--ghost" type="button" data-act="cancel">Hủy</button>' +
         '<button class="btn btn--primary" type="submit" form="an-form">Gửi</button>'
     });
     var form = modal.querySelector("form");
     var submit = modal.querySelector('[type="submit"]');
+    var preview = modal.querySelector(".announce-preview");
+    var bodyInput = form.elements.body;
     modal.querySelector('[data-act="cancel"]').addEventListener("click", A.closeModal);
     form.elements.title.focus();
+
+    function refreshPreview() {
+      var values = A.formValues(form);
+      preview.hidden = !values.title && !values.body;
+      preview.lastElementChild.innerHTML = announceCard({
+        title: values.title || "Tiêu đề", body: values.body, type: values.type, pinned: values.pinned, read: false,
+        senderName: state.user.name, senderRole: state.user.role, audience: values.audience || "students", createdAt: API.nowISO()
+      }, "");
+    }
+    form.addEventListener("input", refreshPreview);
+    form.querySelector(".announce-tools").addEventListener("click", function (event) {
+      var btn = event.target.closest("[data-format]");
+      if (!btn) return;
+      formatSelection(bodyInput, btn.dataset.format);
+      refreshPreview();
+    });
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -416,7 +526,7 @@
       submit.disabled = true;
       API.sendAnnouncement(A.formValues(form)).then(function (sent) {
         if (form.isConnected) A.closeModal();
-        A.toast("success", "Đã gửi thông báo", "Gửi tới " + AUDIENCES[sent.audience] + ".");
+        A.toast("success", "Đã gửi thông báo", "Người nhận: " + AUDIENCES[sent.audience].toLowerCase() + ".");
         onSent();
       }).catch(function (err) {
         submit.disabled = false;
@@ -427,5 +537,26 @@
         if (!err.fields) A.toast("error", "Chưa gửi được", err.message);
       });
     });
+  }
+
+  /* Nút định dạng: bọc chữ đang chọn, hoặc thêm số / gạch vào đầu các dòng đang chọn */
+  function formatSelection(input, kind) {
+    var value = input.value;
+    var start = input.selectionStart;
+    var end = input.selectionEnd;
+    var text;
+    if (kind === "bold") {
+      text = "**" + (value.slice(start, end) || "chữ đậm") + "**";
+    } else {
+      start = value.lastIndexOf("\n", start - 1) + 1;
+      if (value.indexOf("\n", end) >= 0) end = value.indexOf("\n", end);
+      else end = value.length;
+      text = value.slice(start, end).split("\n").map(function (line, i) {
+        return (kind === "ol" ? i + 1 + ". " : "- ") + line.replace(/^(?:\d{1,3}[.)]|[-•])\s+/, "");
+      }).join("\n");
+    }
+    input.setRangeText(text, start, end, "end");
+    input.focus();
+    if (kind === "bold") input.setSelectionRange(start + 2, start + text.length - 2);
   }
 })();

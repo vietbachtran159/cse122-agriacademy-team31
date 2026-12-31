@@ -423,6 +423,10 @@
     });
   }
 
+  function pinAnnouncement(id, pinned) {
+    return authClient().pinAnnouncement(id, pinned).then(loadAnnouncements);
+  }
+
   function deleteAnnouncement(id) {
     return authClient().deleteAnnouncement(id).then(loadAnnouncements);
   }
@@ -447,6 +451,7 @@
     markNotificationsRead: markNotificationsRead,
     sentAnnouncements: function () { return clone(announcements.sent); },
     sendAnnouncement: sendAnnouncement,
+    pinAnnouncement: pinAnnouncement,
     deleteAnnouncement: deleteAnnouncement,
     logActivity: logActivity,
     uid: uid,

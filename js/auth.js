@@ -141,6 +141,10 @@
       return request("POST", "/announcements/read", { ids: ids });
     },
 
+    pinAnnouncement: function (id, pinned) {
+      return request("PATCH", "/announcements/" + encodeURIComponent(id), { pinned: pinned });
+    },
+
     deleteAnnouncement: function (id) {
       return request("DELETE", "/announcements/" + encodeURIComponent(id));
     },

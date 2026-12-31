@@ -200,6 +200,7 @@ Tất cả yêu cầu cần đăng nhập; `staff` = giảng viên hoặc quản
 | `GET` | `/api/announcements` | Đã đăng nhập | Thông báo chung được nhận; staff có thêm danh sách đã gửi |
 | `POST` | `/api/announcements` | staff | Gửi thông báo: giảng viên → toàn bộ sinh viên, quản trị → mọi người hoặc sinh viên |
 | `POST` | `/api/announcements/read` | Đã đăng nhập | Đánh dấu đã đọc theo từng tài khoản |
+| `PATCH` | `/api/announcements/:id` | người gửi hoặc admin | Ghim / bỏ ghim |
 | `DELETE` | `/api/announcements/:id` | người gửi hoặc admin | Thu hồi thông báo |
 | `GET` | `/api/analytics/classes` | staff | So sánh điểm TB & hoàn thành giữa các lớp |
 | `GET` | `/api/staff/teachers` | admin | Danh sách giảng viên để phân công |

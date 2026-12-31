@@ -506,7 +506,10 @@
 
   function listAnnouncements() {
     var user = requireAuth();
-    var rows = announcementRows();
+    // Ghim lên đầu, cùng loại thì mới trước
+    var rows = announcementRows().slice().sort(function (a, b) {
+      return Number(!!b.pinned) - Number(!!a.pinned) || new Date(b.createdAt) - new Date(a.createdAt);
+    });
     return {
       announcements: rows.filter(function (a) { return canReceive(user, a); }).map(function (a) {
         return announcementView(a, { read: a.readBy.indexOf(user.id) >= 0 });
@@ -520,13 +523,13 @@
   function createAnnouncement(body) {
     var user = requireStaff();
     var title = text(body.title, 121);
-    var content = text(body.body, 1001);
+    var content = text(body.body, 4001);
     var audience = body.audience === undefined ? "students" : body.audience;
     var errors = {};
     if (title.length < 3) errors.title = "Tiêu đề phải có ít nhất 3 ký tự.";
     else if (title.length > 120) errors.title = "Tiêu đề tối đa 120 ký tự.";
     if (content.length < 3) errors.body = "Nội dung phải có ít nhất 3 ký tự.";
-    else if (content.length > 1000) errors.body = "Nội dung tối đa 1000 ký tự.";
+    else if (content.length > 4000) errors.body = "Nội dung tối đa 4000 ký tự.";
     if (audience !== "students" && audience !== "all") errors.audience = "Người nhận không hợp lệ.";
     var first = Object.keys(errors)[0];
     if (first) throw fail(400, "VALIDATION", errors[first], errors);
@@ -535,7 +538,8 @@
     }
     var row = {
       id: uid("an"), senderId: user.id, senderName: user.name, senderRole: user.role, audience: audience,
-      type: body.type === "warning" ? "warning" : "info", title: title, body: content, createdAt: nowISO(), readBy: []
+      type: body.type === "warning" ? "warning" : "info", title: title, body: content,
+      pinned: body.pinned === true, createdAt: nowISO(), readBy: []
     };
     announcementRows().unshift(row);
     saveStore();
@@ -552,13 +556,26 @@
     return { ok: true };
   }
 
-  function deleteAnnouncement(id) {
+  function ownAnnouncement(id) {
     var user = requireStaff();
     var row = announcementRows().filter(function (a) { return a.id === id; })[0];
     if (!row) throw fail(404, "ANNOUNCEMENT_NOT_FOUND", "Không tìm thấy thông báo.");
     if (user.role !== "admin" && String(row.senderId) !== String(user.id)) {
-      throw fail(403, "FORBIDDEN", "Bạn chỉ thu hồi được thông báo do mình gửi.");
+      throw fail(403, "FORBIDDEN", "Bạn chỉ thay đổi được thông báo do mình gửi.");
     }
+    return row;
+  }
+
+  function pinAnnouncement(id, body) {
+    var row = ownAnnouncement(id);
+    if (typeof body.pinned !== "boolean") throw fail(400, "VALIDATION", "Trạng thái ghim không hợp lệ.");
+    row.pinned = body.pinned;
+    saveStore();
+    return { announcement: announcementView(row) };
+  }
+
+  function deleteAnnouncement(id) {
+    var row = ownAnnouncement(id);
     store().announcements = announcementRows().filter(function (a) { return a !== row; });
     saveStore();
     return { ok: true };
@@ -1544,6 +1561,7 @@
       if (p === "/announcements" && m === "POST") return createAnnouncement(data);
       if (p === "/announcements/read" && m === "POST") return readAnnouncements(data);
       match = p.match(/^\/announcements\/([^/]+)$/);
+      if (match && m === "PATCH") return pinAnnouncement(decodeURIComponent(match[1]), data);
       if (match && m === "DELETE") return deleteAnnouncement(decodeURIComponent(match[1]));
 
       if (p === "/staff/teachers" && m === "GET") {
