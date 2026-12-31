@@ -44,6 +44,15 @@
     var heroPrimary = A.$("#landing-hero-primary");
     if (user) {
       var home = "pages/" + A.homeFor(user.role);
+      var ctaBox = A.$(".landing-nav__cta");
+      if (ctaBox && !A.$("#landing-role-pill", ctaBox)) {
+        var pill = document.createElement("span");
+        pill.id = "landing-role-pill";
+        pill.className = "role-pill role-pill--" + user.role;
+        pill.title = "Vai trò hiện tại: " + A.roleLabel(user.role);
+        pill.textContent = A.roleLabel(user.role);
+        ctaBox.insertBefore(pill, ctaBox.firstChild);
+      }
       if (primary) {
         primary.textContent = "Vào lớp học";
         primary.href = home;

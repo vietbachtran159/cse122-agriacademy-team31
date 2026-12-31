@@ -275,8 +275,8 @@ kbd {
 .topbar__user {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 10px 4px 4px;
+  gap: 9px;
+  padding: 4px 11px 4px 4px;
   border-radius: var(--r-pill);
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.06);
@@ -286,6 +286,69 @@ kbd {
 }
 
 .topbar__user:hover { background: rgba(255, 255, 255, 0.12); }
+
+.topbar__user .ucaret {
+  font-size: 0.78rem;
+  opacity: 0.75;
+  line-height: 1;
+  transition: transform 0.16s ease;
+}
+
+.topbar__user[aria-expanded="true"] .ucaret {
+  transform: rotate(180deg);
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 27px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.1);
+  color: #eaf3ea;
+}
+
+.role-pill--student {
+  background: rgba(72, 187, 120, 0.18);
+  border-color: rgba(110, 231, 183, 0.45);
+  color: #a7f3d0;
+}
+
+.role-pill--teacher {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(125, 211, 252, 0.48);
+  color: #bae6fd;
+}
+
+.role-pill--admin {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(252, 211, 77, 0.52);
+  color: #fde68a;
+}
+
+.landing-nav .role-pill--student {
+  background: #e6f7ed;
+  border-color: #86efac;
+  color: #157347;
+}
+
+.landing-nav .role-pill--teacher {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+
+.landing-nav .role-pill--admin {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #b45309;
+}
 
 .role-switch {
   position: relative;

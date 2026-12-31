@@ -84,7 +84,10 @@
   .topbar__search { display: none; }
   .topbar__brand span.brand-text { display: none; }
 
-  .topbar__user .uname { display: none; }
+  .topbar__user .uname,
+  .topbar__user .ucaret { display: none; }
+  .topbar__user { padding: 4px; }
+  .role-pill { height: 25px; padding: 0 9px; font-size: 0.72rem; }
 
   .role-switch select { height: 32px; font-size: 0.78rem; padding: 0 24px 0 10px; }
   .role-switch::after { right: 9px; }

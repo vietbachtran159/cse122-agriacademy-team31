@@ -349,9 +349,11 @@
     var accountArea = user
       ? ('<a class="icon-btn" href="notifications.html" aria-label="Thông báo' + (unread ? " (" + unread + " chưa đọc)" : "") + '">◔' +
         (unread ? '<span class="dot"></span>' : "") + "</a>" +
+        '<span class="role-pill role-pill--' + escapeHtml(user.role) + '" title="Vai trò hiện tại: ' +
+        escapeHtml(roleLabel(user.role)) + '">' + escapeHtml(roleLabel(user.role)) + "</span>" +
         '<button class="topbar__user" id="user-chip" aria-haspopup="menu" aria-expanded="false">' +
         '<span class="avatar">' + escapeHtml(initials(user.name)) + "</span>" +
-        '<span class="uname">' + escapeHtml(user.name) + "</span></button>")
+        '<span class="uname">' + escapeHtml(user.name) + '</span><span class="ucaret" aria-hidden="true">⌄</span></button>')
       : ('<div class="topbar__auth">' +
         '<a class="btn btn--ghost btn--sm" href="login.html">Đăng nhập</a>' +
         '<a class="btn btn--primary btn--sm" href="register.html">Đăng ký</a></div>');
