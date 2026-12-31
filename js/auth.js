@@ -5,6 +5,12 @@
 (function () {
   "use strict";
 
+  try {
+    if (localStorage.getItem("agriacademy.theme.v1") === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  } catch (err) {}
+
   var BASE = "/api";
   var TIMEOUT = 15000;
 

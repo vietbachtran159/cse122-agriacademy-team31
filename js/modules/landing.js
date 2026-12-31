@@ -51,7 +51,7 @@
         pill.className = "role-pill role-pill--" + user.role;
         pill.title = "Vai trò hiện tại: " + A.roleLabel(user.role);
         pill.textContent = A.roleLabel(user.role);
-        ctaBox.insertBefore(pill, ctaBox.firstChild);
+        ctaBox.insertBefore(pill, secondary || ctaBox.firstChild);
       }
       if (primary) {
         primary.textContent = "Vào lớp học";
@@ -94,6 +94,12 @@
   document.addEventListener("DOMContentLoaded", function () {
     API.ready().then(boot);
     document.querySelector(".landing-nav__links").id = "landing-links";
+    var themeBtn = A.$("#landing-theme-toggle");
+    if (themeBtn && A.toggleTheme) {
+      themeBtn.addEventListener("click", function () {
+        A.toggleTheme();
+      });
+    }
     initMenu();
     drawPreview();
   });

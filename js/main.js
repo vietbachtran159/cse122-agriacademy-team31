@@ -20,6 +20,58 @@
       .replace(/'/g, "&#39;");
   }
 
+  /* ---------- Chế độ Sáng / Tối ---------- */
+
+  var THEME_KEY = "agriacademy.theme.v1";
+
+  function getTheme() {
+    try {
+      return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+    } catch (err) {
+      return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    }
+  }
+
+  function syncThemeButtons(theme) {
+    var isDark = theme === "dark";
+    var label = isDark ? "Chuyển sang chế độ Sáng" : "Chuyển sang chế độ Tối";
+    $$("[data-theme-toggle]").forEach(function (btn) {
+      btn.textContent = isDark ? "☀" : "☾";
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("aria-pressed", String(isDark));
+      btn.title = label;
+    });
+  }
+
+  function applyTheme(theme) {
+    var next = theme === "dark" ? "dark" : "light";
+    if (next === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    syncThemeButtons(next);
+    return next;
+  }
+
+  function setTheme(theme) {
+    var next = applyTheme(theme);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch (err) {}
+    document.dispatchEvent(new CustomEvent("agri:theme-change", { detail: { theme: next } }));
+    return next;
+  }
+
+  function toggleTheme() {
+    return setTheme(getTheme() === "dark" ? "light" : "dark");
+  }
+
+  applyTheme(getTheme());
+  window.addEventListener("storage", function (event) {
+    if (event && event.key === THEME_KEY) applyTheme(getTheme());
+  });
+
   /* ---------- Định dạng ---------- */
 
   var VN_MONTH = ["tháng 1", "tháng 2", "tháng 3", "tháng 4", "tháng 5", "tháng 6",
@@ -358,6 +410,13 @@
         '<a class="btn btn--ghost btn--sm" href="login.html">Đăng nhập</a>' +
         '<a class="btn btn--primary btn--sm" href="register.html">Đăng ký</a></div>');
 
+    var isDark = getTheme() === "dark";
+    var themeLabel = isDark ? "Chuyển sang chế độ Sáng" : "Chuyển sang chế độ Tối";
+    var themeBtnHtml =
+      '<button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-pressed="' +
+      String(isDark) + '" aria-label="' + themeLabel + '" title="' + themeLabel + '">' +
+      (isDark ? "☀" : "☾") + "</button>";
+
     topbar.innerHTML =
       '<button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Mở menu" aria-expanded="false" style="display:none">☰</button>' +
       '<a class="topbar__brand" href="' + brandHref + '">' +
@@ -365,7 +424,14 @@
       '<div class="topbar__search"><span class="icon" aria-hidden="true">⌕</span>' +
       '<label class="visually-hidden" for="global-search">Tìm kiếm cây trồng, sâu bệnh, bài giảng</label>' +
       '<input id="global-search" type="search" placeholder="Tìm cây trồng, sâu bệnh, bài giảng…" autocomplete="off"></div>' +
-      '<div class="topbar__right">' + accountArea + "</div>";
+      '<div class="topbar__right">' + themeBtnHtml + accountArea + "</div>";
+
+    var themeBtn = $("[data-theme-toggle]", topbar);
+    if (themeBtn) {
+      themeBtn.addEventListener("click", function () {
+        toggleTheme();
+      });
+    }
 
     var search = $("#global-search");
     if (search) {
@@ -776,6 +842,9 @@
     logout: logout,
     mountShell: mountShell,
     refreshNavBadges: refreshNavBadges,
+    getTheme: getTheme,
+    setTheme: setTheme,
+    toggleTheme: toggleTheme,
     pageFiles: PAGE_FILES,
     setFieldError: setFieldError,
     clearErrors: clearErrors,
