@@ -15,74 +15,73 @@
     <div class="shell">
       <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính"></aside>
       <main class="main" id="main">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="admin-dashboard.html">Tổng quan hệ thống</a><span class="sep">/</span>
-          <span class="current">Người dùng</span>
-        </nav>
-
         <div class="page-head">
           <div>
             <h1>Quản lý người dùng</h1>
-            <p class="sub">Tạo tài khoản, phân vai trò, khóa hoặc mở khóa người dùng trong hệ thống.</p>
+            <p class="sub">Quản lý và phân quyền tài khoản giảng viên, sinh viên và quản trị viên.</p>
           </div>
           <div class="page-head__actions">
-            <button class="btn btn--primary" type="button" id="user-add">+ Thêm tài khoản</button>
+            <button class="btn btn--ghost" type="button" id="user-export">⬇ Xuất danh sách</button>
+            <button class="btn btn--primary" type="button" id="user-add">+ Thêm người dùng</button>
           </div>
         </div>
 
-        <section class="stat-grid" id="user-stats" aria-label="Thống kê tài khoản">
-          <div class="stat"><div><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div></div>
-          <div class="stat"><div><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div></div>
-          <div class="stat"><div><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div></div>
-          <div class="stat"><div><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div></div>
+        <section class="adm-stats" id="user-stats" aria-label="Thống kê tài khoản">
+          <div class="adm-stat"><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div>
+          <div class="adm-stat"><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div>
+          <div class="adm-stat"><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div>
+          <div class="adm-stat"><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div>
         </section>
 
-        <div class="filter-bar">
-          <label class="visually-hidden" for="user-role">Vai trò</label>
-          <select class="select" id="user-role">
-            <option value="">Tất cả vai trò</option>
-            <option value="student">Sinh viên</option>
-            <option value="teacher">Giảng viên</option>
-            <option value="admin">Quản trị viên</option>
-          </select>
-          <label class="visually-hidden" for="user-status">Trạng thái</label>
-          <select class="select" id="user-status">
-            <option value="">Mọi trạng thái</option>
-            <option value="active">Hoạt động</option>
-            <option value="locked">Đang khóa</option>
-            <option value="online">Đang trực tuyến</option>
-          </select>
-          <div class="search-field">
-            <span class="icon" aria-hidden="true">⌕</span>
-            <label class="visually-hidden" for="user-search">Tìm người dùng</label>
-            <input class="input" id="user-search" type="search" placeholder="Tìm tên, email, mã SV…">
+        <section class="adm-table-card" aria-label="Bảng người dùng hệ thống">
+          <div class="adm-toolbar">
+            <div class="adm-tabs" id="user-role-tabs" role="tablist" aria-label="Lọc theo vai trò">
+              <button class="adm-tab is-active" type="button" role="tab" aria-selected="true" data-role-tab="">Tất cả</button>
+              <button class="adm-tab" type="button" role="tab" aria-selected="false" data-role-tab="teacher">Giảng viên</button>
+              <button class="adm-tab" type="button" role="tab" aria-selected="false" data-role-tab="student">Sinh viên</button>
+              <button class="adm-tab" type="button" role="tab" aria-selected="false" data-role-tab="admin">Quản trị viên</button>
+            </div>
+
+            <div class="adm-toolbar__right">
+              <div class="search-field">
+                <span class="icon" aria-hidden="true">⌕</span>
+                <label class="visually-hidden" for="user-search">Tìm người dùng</label>
+                <input class="input" id="user-search" type="search" placeholder="Tìm theo tên, mã số, email…">
+              </div>
+              <label class="visually-hidden" for="user-status">Trạng thái</label>
+              <select class="select" id="user-status">
+                <option value="">Trạng thái: Tất cả</option>
+                <option value="active">Hoạt động</option>
+                <option value="locked">Tạm khóa</option>
+                <option value="online">Đang trực tuyến</option>
+              </select>
+            </div>
           </div>
-          <span class="result-count" id="user-count">Đang tải…</span>
-        </div>
 
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">Người dùng</th>
-                <th scope="col">Vai trò</th>
-                <th scope="col">Lớp / đơn vị</th>
-                <th scope="col">Trạng thái</th>
-                <th scope="col">Đăng nhập gần nhất</th>
-                <th scope="col" class="num">Tham gia</th>
-                <th scope="col"><span class="visually-hidden">Hành động</span></th>
-              </tr>
-            </thead>
-            <tbody id="user-list">
-              <tr><td colspan="7"><div class="skeleton skeleton--line"></div><div class="skeleton skeleton--line w-80"></div></td></tr>
-            </tbody>
-          </table>
-        </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Họ và tên</th>
+                  <th scope="col">Mã số</th>
+                  <th scope="col">Vai trò</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Lớp / Đơn vị</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col" class="num">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="user-list">
+                <tr><td colspan="7"><div class="skeleton skeleton--line"></div><div class="skeleton skeleton--line w-80"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
 
-        <div class="callout callout--warn mt-2">
-          <span class="ico" aria-hidden="true">!</span>
-          <span data-static-text="Bản demo: danh sách là dữ liệu mẫu trong trình duyệt này. Tài khoản bị khóa sẽ bị từ chối đăng nhập nhưng dữ liệu học tập vẫn được giữ.">Danh sách được tải từ máy chủ trung tâm. Trạng thái "Trực tuyến" dựa trên phiên đăng nhập hoạt động trong 15 phút gần nhất. Tài khoản bị khóa sẽ bị từ chối đăng nhập nhưng dữ liệu học tập vẫn được giữ.</span>
-        </div>
+          <div class="adm-table-foot">
+            <span id="user-count">Đang tải…</span>
+            <span data-static-text="Bản demo: dữ liệu thay đổi được lưu cục bộ trong trình duyệt này.">Tài khoản tạm khóa sẽ bị từ chối đăng nhập nhưng dữ liệu học tập vẫn được giữ nguyên.</span>
+          </div>
+        </section>
       </main>
     </div>
     <footer class="foot" id="foot"></footer>

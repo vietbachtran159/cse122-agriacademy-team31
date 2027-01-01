@@ -24,14 +24,77 @@
   var userRows = [];
   var usersLoaded = false;
   var usersLoading = false;
+  var userRoleFilter = "";
+
+  function admStat(icon, tone, label, num, footHtml) {
+    return '<div class="adm-stat' + (tone ? " adm-stat--" + tone : "") + '">' +
+      '<div class="adm-stat__head"><span class="adm-stat__ico" aria-hidden="true">' + icon + "</span>" +
+      "<span>" + A.esc(label) + "</span></div>" +
+      '<div class="adm-stat__num">' + num + "</div>" +
+      (footHtml || "") + "</div>";
+  }
 
   function initUsers() {
-    A.$("#user-role").addEventListener("change", renderUsers);
+    var roleTabs = A.$$("#user-role-tabs [data-role-tab]");
+    roleTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        userRoleFilter = tab.getAttribute("data-role-tab") || "";
+        roleTabs.forEach(function (t) {
+          var on = t === tab;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-selected", String(on));
+        });
+        renderUsers();
+      });
+    });
+
     A.$("#user-status").addEventListener("change", renderUsers);
     A.$("#user-search").addEventListener("input", renderUsers);
     A.$("#user-add").addEventListener("click", function () { openUserEditor(null); });
+
+    var expBtn = A.$("#user-export");
+    if (expBtn) expBtn.addEventListener("click", exportUsersCsv);
+
     renderUsers();
-    loadUsers();
+    loadUsers().then(function () {
+      if (/[?&]new=1\b/.test(location.search)) {
+        openUserEditor(null);
+        if (history.replaceState) history.replaceState(null, "", location.pathname);
+      }
+    });
+  }
+
+  function exportUsersCsv() {
+    if (!userRows.length) {
+      A.toast("warn", "Chưa có dữ liệu", "Danh sách người dùng đang trống.");
+      return;
+    }
+    var lines = [["Ho va ten", "Ma so", "Ten tai khoan", "Vai tro", "Email", "Lop / Don vi", "Trang thai", "Ngay tham gia"]];
+    userRows.forEach(function (u) {
+      lines.push([
+        u.name || "",
+        u.studentCode || (u.username ? "@" + u.username : ""),
+        u.username || "",
+        A.roleLabel(u.role),
+        u.email || "",
+        u.class || "",
+        u.active === false ? "Tam khoa" : (u.online ? "Truc tuyen" : "Hoat dong"),
+        A.formatDate(u.createdAt)
+      ]);
+    });
+    var csv = "\uFEFF" + lines.map(function (r) {
+      return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\r\n");
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "agriacademy-nguoi-dung-" + A.isoDate(new Date()) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+    A.toast("success", "Đã xuất danh sách người dùng", a.download);
   }
 
   function loadUsers() {
@@ -67,20 +130,47 @@
     return A.badge(conf[1], conf[0]);
   }
 
+  function updateUserRoleTabLabels(users) {
+    var teachers = users.filter(function (u) { return u.role === "teacher"; }).length;
+    var students = users.filter(function (u) { return u.role === "student"; }).length;
+    var admins = users.filter(function (u) { return u.role === "admin"; }).length;
+    var labels = {
+      "": "Tất cả (" + users.length + ")",
+      teacher: "Giảng viên (" + teachers + ")",
+      student: "Sinh viên (" + students + ")",
+      admin: "Quản trị viên (" + admins + ")"
+    };
+    A.$$("#user-role-tabs [data-role-tab]").forEach(function (tab) {
+      var key = tab.getAttribute("data-role-tab") || "";
+      if (labels[key]) tab.textContent = labels[key];
+    });
+  }
+
   function renderUsers() {
     var users = userRows;
-    var roleFilter = A.$("#user-role").value;
     var statusFilter = A.$("#user-status").value;
     var keyword = (A.$("#user-search").value || "").trim().toLowerCase();
 
+    var teacherCount = users.filter(function (u) { return u.role === "teacher"; }).length;
+    var studentList = users.filter(function (u) { return u.role === "student"; });
+    var activeStudentCount = studentList.filter(function (u) { return u.active !== false; }).length;
+    var adminCount = users.filter(function (u) { return u.role === "admin"; }).length;
+    var onlineCount = users.filter(function (u) { return u.online; }).length;
+
+    updateUserRoleTabLabels(users);
+
     A.$("#user-stats").innerHTML =
-      stat(users.length, "Tổng tài khoản") +
-      stat(users.filter(function (u) { return u.role === "student"; }).length, "Sinh viên") +
-      stat(users.filter(function (u) { return u.role === "teacher"; }).length, "Giảng viên") +
-      stat(users.filter(function (u) { return u.online; }).length, "Đang trực tuyến");
+      admStat("☷", "", "Tổng người dùng", users.length,
+        '<span class="adm-stat__sub">Tất cả tài khoản · ' + onlineCount + " trực tuyến</span>") +
+      admStat("◈", "sky", "Giảng viên", teacherCount,
+        '<span class="adm-stat__sub">Đang giảng dạy</span>') +
+      admStat("☺", "", "Sinh viên", studentList.length,
+        '<span class="adm-stat__pill">✓ ' + activeStudentCount + " hoạt động</span>") +
+      admStat("🛡", "amber", "Quản trị viên", adminCount,
+        '<span class="adm-stat__sub">Toàn quyền hệ thống</span>');
 
     var rows = users.filter(function (u) {
-      if (roleFilter && u.role !== roleFilter) return false;
+      if (userRoleFilter && u.role !== userRoleFilter) return false;
       if (statusFilter === "active" && u.active === false) return false;
       if (statusFilter === "locked" && u.active !== false) return false;
       if (statusFilter === "online" && !u.online) return false;
@@ -92,7 +182,7 @@
     });
 
     if (!usersLoaded) return;
-    A.$("#user-count").textContent = rows.length + " tài khoản";
+    A.$("#user-count").textContent = "Hiển thị " + rows.length + " trên " + users.length + " người dùng";
     var host = A.$("#user-list");
 
     if (!rows.length) {
@@ -103,30 +193,34 @@
     }
 
     host.innerHTML = rows.map(function (u) {
-      var isSelf = u.id === state.user.id;
-      var status = u.active === false ? A.badge("Đang khóa", "danger") :
-        (u.online ? A.badge("Trực tuyến", "success") : A.badge("Hoạt động", "muted"));
-      var lastLogin = u.lastLoginAt
-        ? '<span class="small">' + A.formatDateTime(u.lastLoginAt) + "</span>"
-        : '<span class="small muted">Chưa đăng nhập</span>';
+      var isSelf = String(u.id) === String(state.user.id);
+      var status = u.active === false ? A.badge("Tạm khóa", "danger") :
+        (u.online ? A.badge("Trực tuyến", "success") : A.badge("Hoạt động", "success"));
+      var codeText = u.studentCode || (u.username ? "@" + u.username : "—");
+
       return "<tr>" +
-        '<td><div class="flex" style="gap:10px;align-items:center"><span class="avatar">' + A.esc(A.initials(u.name)) + "</span>" +
+        '<td><div style="display:flex;gap:10px;align-items:center"><span class="avatar">' + A.esc(A.initials(u.name)) + "</span>" +
         '<div><div class="cell-main">' + A.esc(u.name) + (isSelf ? ' <span class="small muted">(bạn)</span>' : "") + "</div>" +
-        '<div class="cell-sub">' + A.esc(u.email) + (u.username ? " · @" + A.esc(u.username) : "") + "</div></div></div></td>" +
+        (u.lastLoginAt ? '<div class="cell-sub">Đăng nhập: ' + A.formatDateTime(u.lastLoginAt) + "</div>" : "") +
+        "</div></div></td>" +
+        '<td class="small mono">' + A.esc(codeText) + "</td>" +
         "<td>" + roleBadge(u.role) + "</td>" +
+        '<td class="small">' + A.esc(u.email) + "</td>" +
         '<td class="small">' + A.esc(u.class || "—") + "</td>" +
         "<td>" + status + "</td>" +
-        "<td>" + lastLogin + "</td>" +
-        '<td class="small num">' + A.formatDate(u.createdAt) + "</td>" +
         '<td><div class="actions">' +
-        '<button class="btn btn--ghost btn--sm" type="button" data-edit="' + u.id + '">Sửa</button>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-view-user="' + A.esc(u.id) + '">Xem</button>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-edit="' + A.esc(u.id) + '">Sửa</button>' +
         (isSelf ? "" :
-          '<button class="btn btn--ghost btn--sm" type="button" data-lock="' + u.id + '">' +
+          '<button class="btn btn--ghost btn--sm" type="button" data-lock="' + A.esc(u.id) + '">' +
           (u.active === false ? "Mở khóa" : "Khóa") + "</button>" +
-          '<button class="btn btn--danger btn--sm" type="button" data-del="' + u.id + '">Xóa</button>') +
+          '<button class="btn btn--danger btn--sm" type="button" data-del="' + A.esc(u.id) + '">Xóa</button>') +
         "</div></td></tr>";
     }).join("");
 
+    A.$$("[data-view-user]", host).forEach(function (b) {
+      b.addEventListener("click", function () { openUserView(b.dataset.viewUser); });
+    });
     A.$$("[data-edit]", host).forEach(function (b) {
       b.addEventListener("click", function () { openUserEditor(b.dataset.edit); });
     });
@@ -138,8 +232,33 @@
     });
   }
 
-  function stat(value, label) {
-    return '<div class="stat"><div><div class="stat__num">' + value + '</div><div class="stat__label">' + label + "</div></div></div>";
+  function openUserView(id) {
+    var u = findRow(id);
+    if (!u) return;
+    var body =
+      '<div class="card card--soft" style="padding:14px">' +
+      '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
+      '<span class="avatar avatar--lg" style="width:48px;height:48px;font-size:1.05rem">' + A.esc(A.initials(u.name)) + "</span>" +
+      "<div><strong style=\"font-size:1rem;display:block\">" + A.esc(u.name) + "</strong>" +
+      '<span class="small muted">' + A.esc(u.email) + (u.username ? " · @" + A.esc(u.username) : "") + "</span></div></div>" +
+      '<div class="form-grid" style="font-size:0.86rem">' +
+      '<div><span class="muted">Vai trò:</span> <strong>' + A.esc(A.roleLabel(u.role)) + "</strong></div>" +
+      '<div><span class="muted">Mã số:</span> <strong>' + A.esc(u.studentCode || "—") + "</strong></div>" +
+      '<div><span class="muted">Lớp / Đơn vị:</span> <strong>' + A.esc(u.class || "—") + "</strong></div>" +
+      '<div><span class="muted">Điện thoại:</span> <strong>' + A.esc(u.phone || "—") + "</strong></div>" +
+      '<div><span class="muted">Trạng thái:</span> <strong>' + (u.active === false ? "Tạm khóa" : (u.online ? "Đang trực tuyến" : "Hoạt động")) + "</strong></div>" +
+      '<div><span class="muted">Ngày tham gia:</span> <strong>' + A.formatDate(u.createdAt) + "</strong></div>" +
+      '<div class="full"><span class="muted">Đăng nhập gần nhất:</span> <strong>' +
+      (u.lastLoginAt ? A.formatDateTime(u.lastLoginAt) : "Chưa ghi nhận") + "</strong></div>" +
+      "</div></div>";
+    var actions = '<button class="btn btn--ghost" type="button" data-act="edit">Sửa thông tin</button>' +
+      '<button class="btn btn--primary" type="button" data-act="close">Đóng</button>';
+    var modal = A.openModal({ title: "Thông tin tài khoản", body: body, actions: actions });
+    modal.querySelector('[data-act="close"]').addEventListener("click", A.closeModal);
+    modal.querySelector('[data-act="edit"]').addEventListener("click", function () {
+      A.closeModal();
+      openUserEditor(u.id);
+    });
   }
 
   function findRow(id) {

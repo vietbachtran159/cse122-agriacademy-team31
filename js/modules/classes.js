@@ -44,6 +44,13 @@
     A.$("#class-create").addEventListener("click", function () { openEditor(null); });
 
     if (user.role === "admin") {
+      var crumbLink = A.$(".breadcrumb a");
+      if (crumbLink) {
+        crumbLink.href = "admin-dashboard.html";
+        crumbLink.textContent = "Tổng quan hệ thống";
+      }
+      var kpiLabel = A.$("#class-stats .kpi:first-child .kpi__label");
+      if (kpiLabel) kpiLabel.textContent = "Lớp đang hoạt động";
       var teacherSelect = A.$("#class-teacher");
       teacherSelect.hidden = false;
       teacherSelect.addEventListener("change", function (event) {
