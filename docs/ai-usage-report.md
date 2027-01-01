@@ -2,7 +2,7 @@
 
 **Công cụ AI sử dụng:**
 - **Qoder** (trợ lý lập trình AI trong IDE): dựng bộ khung ban đầu, 23 màn hình đầu tiên và tài liệu.
-- **Claude** (Claude Code, mô hình Claude Opus 5.5 và 5.6): trang Mô phỏng cây trồng, trang Chính sách & Quy định, sửa giao diện điện thoại, kiểm tra trang web, cập nhật tài liệu. Các commit có Claude hỗ trợ phần lớn ghi dòng `Co-Authored-By: Claude`.
+- **Claude** (Claude Code, mô hình Claude Opus 5.5 và 5.6): trang Mô phỏng cây trồng, trang Chính sách & Quy định, Trợ giảng, Thông báo chung, sửa giao diện điện thoại, kiểm tra trang web, cập nhật tài liệu. Chỉ một số commit ghi dòng `Co-Authored-By: Claude`, các commit khác không ghi; phần có Claude hỗ trợ được khai đầy đủ ở mục 6.
 
 **Thời gian sử dụng:** từ khi khởi tạo đồ án đến mốc bàn giao (tháng 11/2026 – 01/2027).
 **Phạm vi:** hỗ trợ sinh mã HTML/CSS/JavaScript, soạn dữ liệu mẫu, viết tài liệu và gợi ý kịch bản kiểm thử.
@@ -78,7 +78,7 @@ Nhóm thống nhất coi AI là **công cụ hỗ trợ**, không thay thế vi�
 
 ---
 
-## 6. Giai đoạn sau: phần có Claude hỗ trợ (12/2026)
+## 6. Giai đoạn sau: phần có Claude hỗ trợ (12/2026 – 01/2027)
 
 ### 6.1. Hạng mục
 
@@ -87,7 +87,11 @@ Nhóm thống nhất coi AI là **công cụ hỗ trợ**, không thay thế vi�
 | Mô phỏng cây trồng (`crop-simulation.html`, `crop-sim-*.js`, `simulation.css`) | Viết phần lớn mã: dữ liệu 8 cây, vẽ cây bằng SVG, dòng thời gian, hiệu ứng tưới và bón | Dương đưa ý tưởng và ảnh mẫu, xem từng bản và yêu cầu sửa, quyết định bỏ hướng dùng ảnh thật để quay lại bản vẽ, đổi số giọt nước khi tưới từ 34 thành 80 |
 | Trang chủ và bản điện thoại | Viết mã menu trên điện thoại, mục giới thiệu mô phỏng, sửa form đăng ký bị hẹp | Dương yêu cầu và xem lại; Bách gộp vào kho nhóm |
 | Trang Chính sách & Quy định, trang gom link minh chứng | Viết nội dung và mã | Dương yêu cầu, cung cấp link và thông tin thành viên |
+| Video tham khảo cho 5 bài lúa | Tìm video theo nội dung giáo trình, viết mã gắn video | Dương đưa ý tưởng, xem lại và duyệt |
+| Trợ giảng tra cứu giáo trình (`tutor.js`, `tutor-glossary.js`) | Viết mã tìm kiếm và bảng giải thích thuật ngữ. Khi chạy, Trợ giảng không dùng AI mà chỉ trích nội dung có sẵn | Dương đưa ý tưởng và duyệt; nhóm còn cần đọc lại phần thuật ngữ |
+| Thông báo chung (trang thông báo, API và bảng dữ liệu trên máy chủ) | Viết mã giao diện, API, phân quyền | Dương đặt yêu cầu ai gửi được cho ai, đưa mẫu giao diện và yêu cầu làm lại dạng thẻ |
 | Video giảng giải của Dương | Soạn lời nói gợi ý, tóm tắt mã cần giải thích, ghép hai đoạn quay | Dương tự quay, tự trình bày và gõ lại một phần mã |
+| Video gõ lại trang Tổng quan lớp | Chuẩn bị bản sao để tập gõ, viết giải thích từng dòng, cắt đầu và cuối video | Dương gõ lại phần đầu HTML theo mã có sẵn, trên bản sao riêng. Mã đang chạy trên web không lấy từ video này |
 | Tài liệu (báo cáo này, phân công, danh sách màn hình, README) | Soạn bản cập nhật | Nhóm đọc lại và chịu trách nhiệm nội dung |
 
 > Phần Vườn ảo cà chua, quản lý lớp học (Bách) và ảnh minh họa bài giảng (Cường): người phụ trách bổ sung công cụ AI đã dùng, nếu có, trước khi nộp.
@@ -115,7 +119,8 @@ Nhóm thống nhất coi AI là **công cụ hỗ trợ**, không thay thế vi�
 - Chạy thử trên trình duyệt: 8 cây với 3 kỹ thuật ở đầu, giữa và cuối dòng thời gian, không có lỗi.
 - Thử các luồng chính trên bản demo: đăng ký, chẩn đoán, ghi nhật ký, nộp bài, chấm điểm, nhận thông báo.
 - Xem các trang ở cỡ điện thoại và máy tính.
-- **Chưa kiểm thử** các thay đổi ở mục 6 trên bản có máy chủ Node.js, mới thử trên bản tĩnh.
+- Thông báo chung: thử trên cả bản có máy chủ Node.js (16 phép thử về gửi, phân quyền, ghim, thu hồi, nâng cấp dữ liệu cũ) và bản tĩnh.
+- **Chưa kiểm thử** các thay đổi còn lại ở mục 6 trên bản có máy chủ Node.js, mới thử trên bản tĩnh.
 - Số liệu nông nghiệp trong trang mô phỏng mang tính tham khảo, chưa có nguồn đối chiếu; trang có ghi rõ điều này.
 
 ---
@@ -127,4 +132,4 @@ Nhóm thống nhất coi AI là **công cụ hỗ trợ**, không thay thế vi�
 - Tỷ lệ đóng góp của AI mang tính hỗ trợ; quyết định thiết kế, nội dung chuyên môn nông nghiệp và kiểm thử do nhóm thực hiện.
 - Báo cáo này được cập nhật nếu nhóm tiếp tục dùng AI ở giai đoạn sau (Mốc 3).
 
-**Đại diện nhóm:** Tạ Đình Dương (nhóm trưởng)  **Cập nhật lần cuối:** 28/12/2026
+**Đại diện nhóm:** Tạ Đình Dương (nhóm trưởng)  **Cập nhật lần cuối:** 01/01/2027

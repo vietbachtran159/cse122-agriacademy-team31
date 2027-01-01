@@ -84,6 +84,7 @@ agriacademy/
 │     ├─ season-calendar.js, crop-journal.js, pest-diagnose.js,
 │     ├─ exercise.js, manage.js, grading.js, admin.js, account.js,
 │     ├─ classes.js, class-detail.js, student-profile.js,
+│     ├─ tutor.js             # Trợ giảng: tra cứu giáo trình, không dùng AI
 │     ├─ crop-sim*.js         # Mô phỏng cây trồng: dữ liệu, vẽ SVG, điều khiển
 │     ├─ tomato-*.js          # Vườn ảo – Một vụ cà chua
 │     └─ tomato-growth.js     # Mô phỏng sinh trưởng cà chua (video hoạt hình)
@@ -150,7 +151,10 @@ Bản tĩnh không chạy Node.js/SQLite. Khi mở từ tên miền `*.github.io
 4. **Giảng viên**: Tổng quan lớp (kèm biểu đồ so sánh các lớp phụ trách) → **Quản lý lớp học** → chi tiết lớp (phân tích, thành viên, bài tập, chấm điểm) → hồ sơ từng sinh viên → Quản lý bài giảng/cây trồng/bài tập.
 5. **Quản trị viên**: Tổng quan hệ thống → **Lớp học** (tất cả lớp, tạo lớp, phân công giảng viên) → chi tiết lớp & phân tích toàn hệ thống → **Người dùng** (thêm, sửa, khóa/mở khóa, xóa, đặt lại mật khẩu tạm) → Duyệt sâu bệnh.
 6. **Hồ sơ & Cài đặt**: sửa họ tên, lớp, điện thoại, mã sinh viên (email cố định); đổi mật khẩu (thu hồi các phiên khác); xem thông tin phiên hiện tại; đăng xuất.
-7. Mở trang không đúng quyền khi chưa đăng nhập → chuyển tới `login.html?next=…` và quay lại trang đó sau khi đăng nhập; đã đăng nhập nhưng sai vai trò → `pages/403.html`.
+7. **Trợ giảng** (trang Bài giảng): gõ câu hỏi để tìm đoạn phù hợp trong giáo trình, kèm nguồn.
+8. **Thông báo chung**: giảng viên gửi tới toàn bộ sinh viên, quản trị viên gửi tới mọi người; người gửi ghim hoặc thu hồi được.
+9. **Chế độ Sáng / Tối**: bấm nút trên thanh trên cùng, trình duyệt nhớ lựa chọn.
+10. Mở trang không đúng quyền khi chưa đăng nhập → chuyển tới `login.html?next=…` và quay lại trang đó sau khi đăng nhập; đã đăng nhập nhưng sai vai trò → `pages/403.html`.
 
 ---
 
@@ -324,6 +328,12 @@ Toàn bộ 5 giáo trình đã được biên soạn thành 28 bài giảng mớ
 - [ ] Thêm nhận xét cho sinh viên → hiển thị trong hồ sơ; sinh viên không thấy form nhận xét.
 - [ ] Thu nhỏ cửa sổ ≤ 980px: sidebar thành drawer; bảng/biểu đồ chuyển bố cục một cột ở ≤ 720px.
 
+**Trợ giảng, thông báo chung, chế độ Tối**
+- [ ] Trang Bài giảng: hỏi Trợ giảng về nội dung trong giáo trình → hiện đoạn phù hợp kèm nguồn; hỏi cây không có trong giáo trình → báo không có.
+- [ ] Giảng viên gửi thông báo → sinh viên thấy; quản trị gửi cho mọi người → cả giảng viên và sinh viên thấy; sinh viên không thấy form gửi.
+- [ ] Ghim → thẻ lên đầu; thu hồi → thẻ biến mất với người nhận.
+- [ ] Chuyển chế độ Tối rồi tải lại trang → vẫn giữ chế độ Tối.
+
 **Học liệu giáo trình**
 - [ ] Trang bài giảng hiển thị đủ 28 bài mới, tiêu đề mục in đậm, xuống dòng đúng.
 - [ ] Mục lục bài giảng chia 5 nhóm giáo trình (bài 1–28), mục **Liên quan** nằm sau mỗi giáo trình, mục **Khác** ở cuối; nhãn bài hiển thị “Bài N/28 · Giáo trình …”.
@@ -356,7 +366,7 @@ Toàn bộ 5 giáo trình đã được biên soạn thành 28 bài giảng mớ
 | Thành viên | Phần phụ trách chính |
 | --- | --- |
 | Trần Việt Bách | Đăng nhập và máy chủ, bài giảng, lịch mùa vụ, nhật ký cây trồng, khu vực giảng viên, quản lý lớp học, Vườn ảo cà chua, tích hợp giáo trình |
-| Tạ Đình Dương | Điều phối nhóm, mô phỏng cây trồng, chẩn đoán sâu bệnh, trang khách, khu vực quản trị, trang chính sách |
-| Đỗ Hùng Cường | 38 ảnh minh họa bài giảng, chấm bài, kiểm thử giao diện |
+| Tạ Đình Dương | Điều phối nhóm, mô phỏng cây trồng, chẩn đoán sâu bệnh, trang khách, khu vực quản trị, trang chính sách, Trợ giảng, thông báo chung |
+| Đỗ Hùng Cường | 38 ảnh minh họa bài giảng, chấm bài, huy hiệu trên menu, chế độ Sáng / Tối, kiểm thử giao diện |
 
 Chi tiết theo từng hạng mục: [docs/team-assignment.md](docs/team-assignment.md).

@@ -30,7 +30,7 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 | # | Tệp | Màn hình | Chức năng chính | Trạng thái | Module | Người phụ trách |
 | --- | --- | --- | --- | --- | --- | --- |
 | 11 | `pages/student-dashboard.html` | Tổng quan sinh viên | Lời chào, thống kê tiến độ, bài học dở dang, giai đoạn sắp tới, nhật ký gần đây, bài tập cần làm | `TL`, `R` | `dashboard.js` | Bách |
-| 12 | `pages/student-lesson-view.html` | Học bài giảng | Danh sách bài, đọc nội dung, 38 ảnh minh họa bấm để phóng to, video YouTube tham khảo ở 5 bài lúa, chuyển bài trước/sau, đánh dấu hoàn thành, thanh tiến độ | `TL`, `HT` | `lesson.js`, `lesson-images.js`, `lesson-videos.js` | Bách (ảnh: Cường, video: Dương) |
+| 12 | `pages/student-lesson-view.html` | Học bài giảng | Danh sách bài, đọc nội dung, 38 ảnh minh họa bấm để phóng to, video YouTube tham khảo ở 5 bài lúa, **Trợ giảng** tra cứu giáo trình kèm nguồn, chuyển bài trước/sau, đánh dấu hoàn thành, thanh tiến độ | `TL`, `HT` | `lesson.js`, `lesson-images.js`, `lesson-videos.js`, `tutor.js` | Bách (ảnh: Cường; video, Trợ giảng: Dương) |
 | 13 | `pages/student-season-calendar.html` | Lịch mùa vụ tương tác | Chọn lịch, điều hướng tháng, kéo–thả giai đoạn, sửa giai đoạn, thêm/xoá lịch, agenda theo tháng | `TL`, `R`, `TC` | `season-calendar.js` | Bách |
 | 14 | `pages/student-crop-journal.html` | Nhật ký cây trồng | Thống kê, tìm kiếm, lọc theo cây, danh sách mục, thêm/sửa/xoá | `TL`, `R`, `TC` | `crop-journal.js` | Bách |
 | 15 | `pages/student-pest-diagnose.html` | Chẩn đoán sâu bệnh | Chọn cây + triệu chứng, chạy chẩn đoán, hiển thị kết quả phù hợp nhất, lịch sử chẩn đoán | `VH`, `R`, `TC` | `pest-diagnose.js` | Dương |
@@ -66,7 +66,7 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 | --- | --- | --- | --- | --- | --- | --- |
 | 25 | `pages/profile.html` | Hồ sơ cá nhân | Ảnh đại diện chữ cái, thông tin vai trò, thống kê, cập nhật họ tên/lớp/điện thoại, đổi mật khẩu, đăng xuất | `TC`, `L` | `account.js` | Dương |
 | 26 | `pages/settings.html` | Cài đặt | Tùy chọn thông báo, thông tin phiên hiện tại, khôi phục dữ liệu mẫu | `TC`, `VH` | `account.js` | Dương |
-| 27 | `pages/notifications.html` | Thông báo | Lọc theo loại, đánh dấu đã đọc, đánh dấu tất cả, điều hướng tới đối tượng liên quan | `R`, `TL` | `account.js` | Dương |
+| 27 | `pages/notifications.html` | Thông báo | Thông báo chung dạng thẻ: giảng viên gửi tới sinh viên, quản trị gửi tới mọi người, ghim, thu hồi; lọc theo loại, đánh dấu đã đọc, đánh dấu tất cả, điều hướng tới đối tượng liên quan | `R`, `TL` | `account.js` | Dương |
 
 ---
 
@@ -104,6 +104,8 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 | Thành phần | Chức năng | Module | Người phụ trách |
 | --- | --- | --- | --- |
 | Huy hiệu đếm việc chưa làm | Số màu đỏ trên menu, theo vai trò: bài giảng chưa học, bài tập chưa làm, bài nộp chờ chấm, bản nháp, hồ sơ sâu bệnh chờ duyệt, thông báo chưa đọc | `main.js` | Cường |
+| Chế độ Sáng / Tối | Nút chuyển trên thanh trên cùng, nhớ lựa chọn của người dùng | `main.js`, `style.css` | Cường |
+| Huy hiệu vai trò | Hiện vai trò đang đăng nhập trên thanh trên cùng | `main.js` | Cường |
 
 ---
 

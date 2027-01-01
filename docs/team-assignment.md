@@ -48,20 +48,23 @@ Một số phần được làm trên kho cá nhân trước, sau đó mới đ�
 | 21 | Đưa web lên GitHub Pages | Bách | `.github/workflows/pages.yml` | [Commit 05/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/816a8a1) |
 | 22 | Video YouTube tham khảo cho 5 bài lúa | Dương | `js/data/lesson-videos.js`, `js/modules/lesson.js` | [Commit 29/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/3882f58) |
 | 23 | Huy hiệu đếm việc chưa làm trên menu | Cường | `js/main.js`, `css/style.css` | [Commit 29/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/8c04449) |
+| 24 | **Trợ giảng** tra cứu giáo trình trên trang Bài giảng (không dùng AI, chỉ tìm trong nội dung có sẵn) | Dương | `js/modules/tutor.js`, `js/data/tutor-glossary.js` | [Commit 29/12](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/32c1eb8) |
+| 25 | **Thông báo chung**: giảng viên gửi tới sinh viên, quản trị gửi tới mọi người; ghim, thu hồi, đánh dấu đã đọc | Dương | `notifications.html`, `js/modules/account.js`, `server/server.js`, `server/db.js` | Các commit 31/12: [chức năng](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/0ad711c), [hiện dạng thẻ](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/d32f965) |
+| 26 | Chế độ Sáng / Tối, huy hiệu vai trò trên thanh trên cùng | Cường | `css/style.css`, `js/main.js`, `js/auth.js` | Các commit 31/12: [huy hiệu vai trò](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/3819f1f), [bảng màu Tối](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/0b9669d), [nút chuyển](https://github.com/vietbachtran159/cse122-agriacademy-team31/commit/7362ed0) |
 
 ### Đóng góp trên GitHub và video
 
-Số liệu đến 11:00 ngày 29/12/2026.
+Số liệu đến 20:41 ngày 01/01/2027 (commit `f46148f`).
 
-| Thành viên | Số commit trong kho nhóm | Video giảng giải đã có |
+| Thành viên | Số commit trong kho nhóm | Video đã có |
 | --- | --- | --- |
-| Dương | 15, trong đó 5 commit chỉ sửa trang link minh chứng | 3 |
+| Dương | 21, trong đó 7 commit chỉ sửa trang link minh chứng | 4: Mô phỏng cây trồng, gõ code Mô phỏng, Chẩn đoán sâu bệnh, gõ lại phần đầu trang Tổng quan lớp |
 | Bách | 13 | 4 |
-| Cường | 6 | Chưa có |
+| Cường | 9 | Chưa có |
 
 Số commit không phải thước đo công sức. Có commit chỉ sửa vài dòng, có commit thêm cả một chức năng, và một số phần được làm ở kho cá nhân rồi mới đưa vào kho nhóm.
 
-Phần của Dương có AI hỗ trợ: Qoder ở bản demo ban đầu, Claude ở các phần mô phỏng, chỉnh sửa web và tài liệu. Chi tiết: [báo cáo sử dụng AI](ai-usage-report.md).
+Phần của Dương có AI hỗ trợ: Qoder ở bản demo ban đầu, Claude ở các phần mô phỏng, Trợ giảng, Thông báo chung, chỉnh sửa web và tài liệu. Chi tiết: [báo cáo sử dụng AI](ai-usage-report.md).
 
 ### Cả nhóm cần xác nhận
 
