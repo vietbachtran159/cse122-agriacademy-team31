@@ -537,6 +537,166 @@ kbd {
   display: none;
 }
 
+/* ---------- Thanh bên riêng của Quản trị viên ---------- */
+
+.sidebar--admin {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 12px 12px;
+  transition: width 0.18s ease, padding 0.18s ease;
+}
+
+.admin-side-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--r-md);
+  background: var(--green-50);
+  border: 1px solid var(--green-100);
+}
+
+.admin-side-head__ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  color: var(--green-700);
+  border: 1px solid var(--green-100);
+  font-size: 16px;
+  flex: none;
+}
+
+.admin-side-head__txt {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-side-head__txt strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--green-800);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-side-head__txt span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ink-500);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-side-head__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green-500);
+  flex: none;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.side-nav--admin a .side-nav__txt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-nav--admin a .side-nav__arrow {
+  margin-left: auto;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--green-700);
+  opacity: 0.75;
+}
+
+.sidebar__foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.sidebar-collapse {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-500);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sidebar-collapse:hover {
+  background: var(--canvas-alt);
+  color: var(--ink-900);
+}
+
+.sidebar-collapse__ico {
+  width: 20px;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+@media (min-width: 981px) {
+  .sidebar--admin.sidebar--collapsed {
+    width: 74px;
+    padding: 14px 8px 12px;
+  }
+
+  .sidebar--admin.sidebar--collapsed .admin-side-head {
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .sidebar--admin.sidebar--collapsed .admin-side-head__txt,
+  .sidebar--admin.sidebar--collapsed .admin-side-head__dot,
+  .sidebar--admin.sidebar--collapsed .sidebar__label,
+  .sidebar--admin.sidebar--collapsed .side-nav__txt,
+  .sidebar--admin.sidebar--collapsed .side-nav__arrow,
+  .sidebar--admin.sidebar--collapsed .sidebar-collapse__txt {
+    display: none;
+  }
+
+  .sidebar--admin.sidebar--collapsed .side-nav a {
+    position: relative;
+    justify-content: center;
+    padding: 10px 6px;
+    border-left-width: 2px;
+  }
+
+  .sidebar--admin.sidebar--collapsed .side-nav a .count--todo {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 0.66rem;
+  }
+
+  .sidebar--admin.sidebar--collapsed .sidebar-collapse {
+    justify-content: center;
+    padding: 9px 6px;
+  }
+}
+
 .main {
   flex: 1;
   min-width: 0;

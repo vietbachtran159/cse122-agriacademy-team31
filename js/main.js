@@ -315,14 +315,12 @@
     ],
     admin: [
       { label: "Quản trị", items: [
-        { page: "admin-dashboard", href: "admin-dashboard.html", icon: "▦", text: "Tổng quan hệ thống" },
-        { page: "classes", href: "classes.html", icon: "❑", text: "Quản lý lớp học" },
+        { page: "admin-dashboard", href: "admin-dashboard.html", icon: "▦", text: "Tổng quan" },
         { page: "admin-user-management", href: "admin-user-management.html", icon: "☷", text: "Người dùng" },
-        { page: "admin-pest-management", href: "admin-pest-management.html", icon: "◎", text: "Thư viện sâu bệnh" }
-      ] },
-      { label: "Giảng dạy", items: [
-        { page: "teacher-lesson-manage", href: "teacher-lesson-manage.html", icon: "▤", text: "Quản lý bài giảng" },
-        { page: "teacher-grading", href: "teacher-grading.html", icon: "✓", text: "Chấm bài" }
+        { page: "classes", href: "classes.html", icon: "❑", text: "Lớp học" },
+        { page: "admin-pest-management", href: "admin-pest-management.html", icon: "◎", text: "Kiểm duyệt học liệu" },
+        { page: "admin-notifications", href: "admin-notifications.html", icon: "⚐", text: "Thông báo hệ thống" },
+        { page: "admin-security", href: "admin-security.html", icon: "⚙", text: "Hệ thống & Bảo mật" }
       ] }
     ],
     guest: [
@@ -358,6 +356,8 @@
     "admin-dashboard": "admin-dashboard.html",
     "admin-user-management": "admin-user-management.html",
     "admin-pest-management": "admin-pest-management.html",
+    "admin-notifications": "admin-notifications.html",
+    "admin-security": "admin-security.html",
     "visitor-course-overview": "visitor-course-overview.html",
     "visitor-crop-library": "visitor-crop-library.html",
     "visitor-season-guide": "visitor-season-guide.html",
@@ -528,18 +528,13 @@
       }
     } else if (fresh.role === "admin") {
       var pendingPests = API.where("pests", function (p) { return p.status === "pending"; }).length;
-      if (pendingPests > 0) {
-        counts["admin-pest-management"] = { count: pendingPests, label: pendingPests + " hồ sơ sâu bệnh chờ duyệt" };
-      }
-
-      var adminPendingGrading = API.where("submissions", function (s) { return s.status === "pending"; }).length;
-      if (adminPendingGrading > 0) {
-        counts["teacher-grading"] = { count: adminPendingGrading, label: adminPendingGrading + " bài nộp chờ chấm" };
-      }
-
       var adminDraftLessons = API.where("lessons", function (l) { return l.status === "draft"; }).length;
-      if (adminDraftLessons > 0) {
-        counts["teacher-lesson-manage"] = { count: adminDraftLessons, label: adminDraftLessons + " bài giảng bản nháp chưa xuất bản" };
+      var totalReview = pendingPests + adminDraftLessons;
+      if (totalReview > 0) {
+        counts["admin-pest-management"] = {
+          count: totalReview,
+          label: totalReview + " học liệu chờ kiểm duyệt (" + pendingPests + " sâu bệnh, " + adminDraftLessons + " bài giảng)"
+        };
       }
     }
 
@@ -590,6 +585,30 @@
     }
   }
 
+  var ADMIN_COLLAPSE_KEY = "agriacademy.admin.sidebar_collapsed.v1";
+
+  function isAdminSidebarCollapsed() {
+    try {
+      return localStorage.getItem(ADMIN_COLLAPSE_KEY) === "1";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function applyAdminSidebarCollapse(sidebar, collapsed) {
+    if (!sidebar) return;
+    sidebar.classList.toggle("sidebar--collapsed", !!collapsed);
+    var btn = $("#sidebar-collapse", sidebar);
+    if (btn) {
+      var ico = $(".sidebar-collapse__ico", btn);
+      var txt = $(".sidebar-collapse__txt", btn);
+      if (ico) ico.textContent = collapsed ? "»" : "«";
+      if (txt) txt.textContent = collapsed ? "Mở rộng" : "Thu gọn menu";
+      btn.setAttribute("aria-expanded", String(!collapsed));
+      btn.title = collapsed ? "Mở rộng menu quản trị" : "Thu gọn menu quản trị";
+    }
+  }
+
   function renderSidebar(user) {
     var sidebar = $("#sidebar");
     if (!sidebar) return;
@@ -597,6 +616,56 @@
     var groups = NAV[role] || NAV.guest;
     var activePage = document.body.dataset.page;
     var counts = pendingCountsFor(user);
+
+    if (role === "admin") {
+      sidebar.classList.add("sidebar--admin");
+      var adminItems = (groups[0] && groups[0].items) || [];
+      var adminHtml =
+        '<div class="admin-side-head" title="Quản trị hệ thống · AgriAcademy Admin">' +
+        '<span class="admin-side-head__ico" aria-hidden="true">🛡</span>' +
+        '<div class="admin-side-head__txt"><strong>Quản trị hệ thống</strong><span>AgriAcademy Admin</span></div>' +
+        '<span class="admin-side-head__dot" aria-hidden="true"></span></div>' +
+        '<nav class="side-nav side-nav--admin" aria-label="Điều hướng quản trị">' +
+        adminItems.map(function (item) {
+          var active = item.page === activePage || (item.page === "classes" && (activePage === "class-detail" || activePage === "student-profile"));
+          var badgeHtml = todoBadgeHtml(counts[item.page]);
+          return '<a href="' + item.href + '" data-nav-page="' + escapeHtml(item.page) + '" title="' + escapeHtml(item.text) + '"' +
+            (active ? ' class="is-active" aria-current="page"' : "") + ">" +
+            '<span class="ico" aria-hidden="true">' + item.icon + "</span>" +
+            '<span class="side-nav__txt">' + escapeHtml(item.text) + "</span>" +
+            badgeHtml +
+            (!badgeHtml && active ? '<span class="side-nav__arrow" aria-hidden="true">›</span>' : "") +
+            "</a>";
+        }).join("") + "</nav>" +
+        '<div class="sidebar__label">Tài khoản</div><nav class="side-nav side-nav--admin" aria-label="Tài khoản">' +
+        ACCOUNT_ITEMS.map(function (item) {
+          var active = item.page === activePage;
+          return '<a href="' + item.href + '" data-nav-page="' + escapeHtml(item.page) + '" title="' + escapeHtml(item.text) + '"' +
+            (active ? ' class="is-active" aria-current="page"' : "") + ">" +
+            '<span class="ico" aria-hidden="true">' + item.icon + "</span>" +
+            '<span class="side-nav__txt">' + escapeHtml(item.text) + "</span>" +
+            todoBadgeHtml(counts[item.page]) + "</a>";
+        }).join("") + "</nav>" +
+        '<div class="sidebar__foot">' +
+        '<button class="sidebar-collapse" id="sidebar-collapse" type="button" aria-expanded="true">' +
+        '<span class="sidebar-collapse__ico" aria-hidden="true">«</span>' +
+        '<span class="sidebar-collapse__txt">Thu gọn menu</span></button></div>';
+
+      sidebar.innerHTML = adminHtml;
+      applyAdminSidebarCollapse(sidebar, isAdminSidebarCollapsed());
+
+      var collapseBtn = $("#sidebar-collapse", sidebar);
+      if (collapseBtn) {
+        collapseBtn.addEventListener("click", function () {
+          var next = !sidebar.classList.contains("sidebar--collapsed");
+          try { localStorage.setItem(ADMIN_COLLAPSE_KEY, next ? "1" : "0"); } catch (err) {}
+          applyAdminSidebarCollapse(sidebar, next);
+        });
+      }
+      return;
+    }
+
+    sidebar.classList.remove("sidebar--admin", "sidebar--collapsed");
 
     var isOverview = activePage === "visitor-course-overview";
     var html = '<div class="sidebar__label">Bắt đầu</div><nav class="side-nav" aria-label="Bắt đầu">' +
