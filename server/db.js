@@ -212,6 +212,22 @@ function createStore(dbPath) {
       PRIMARY KEY (announcement_id, user_id)
     );
 
+    CREATE TABLE IF NOT EXISTS messages (
+      id TEXT PRIMARY KEY,
+      sender_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      sender_name TEXT NOT NULL,
+      sender_role TEXT NOT NULL,
+      recipient_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+      recipient_name TEXT NOT NULL,
+      recipient_role TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      read_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_messages_recipient ON messages(recipient_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_messages_sender ON messages(sender_id, created_at);
+
     /* MSSV là định danh duy nhất; tài khoản giáo viên/admin để trống nên dùng unique index có điều kiện. */
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_student_code
       ON users(student_code) WHERE student_code <> '';
@@ -1612,6 +1628,63 @@ function createStore(dbPath) {
     return db.prepare("DELETE FROM announcements WHERE id = ?").run(String(id)).changes > 0;
   }
 
+  /* ---------- Thư riêng ---------- */
+
+  const MESSAGE_LIMIT = 100;
+
+  function mapMessage(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      kind: "mail",
+      senderId: row.sender_id || null,
+      senderName: row.sender_name,
+      senderRole: row.sender_role,
+      recipientId: row.recipient_id,
+      recipientName: row.recipient_name,
+      recipientRole: row.recipient_role,
+      title: row.title,
+      body: row.body,
+      createdAt: row.created_at,
+      read: !!row.read_at
+    };
+  }
+
+  function listInbox(user) {
+    return db.prepare("SELECT * FROM messages WHERE recipient_id = ? ORDER BY created_at DESC LIMIT ?")
+      .all(user.id, MESSAGE_LIMIT).map(mapMessage);
+  }
+
+  function listSentMessages(user) {
+    return db.prepare("SELECT * FROM messages WHERE sender_id = ? ORDER BY created_at DESC LIMIT ?")
+      .all(user.id, MESSAGE_LIMIT).map(mapMessage);
+  }
+
+  function getMessage(id) {
+    return mapMessage(db.prepare("SELECT * FROM messages WHERE id = ?").get(String(id)));
+  }
+
+  /* Chỉ trả tên, không lộ email của người nhận */
+  function listRecipients(role) {
+    return db.prepare("SELECT id, name, role FROM users WHERE role = ? AND active = 1 ORDER BY name").all(role)
+      .map((row) => ({ id: row.id, name: row.name, role: row.role }));
+  }
+
+  function createMessage(sender, recipient, data) {
+    const id = "ms_" + randomId(8);
+    db.prepare(`
+      INSERT INTO messages (id, sender_id, sender_name, sender_role, recipient_id, recipient_name, recipient_role, title, body, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, sender.id, sender.name, sender.role, recipient.id, recipient.name, recipient.role, data.title, data.body, nowISO());
+    return getMessage(id);
+  }
+
+  function markMessagesRead(user, ids) {
+    const mark = db.prepare("UPDATE messages SET read_at = ? WHERE id = ? AND recipient_id = ? AND read_at IS NULL");
+    const now = nowISO();
+    ids.forEach((id) => mark.run(now, id, user.id));
+  }
+
   return {
     raw: db,
     SESSION_TTL,
@@ -1674,6 +1747,12 @@ function createStore(dbPath) {
     pinAnnouncement,
     markAnnouncementsRead,
     deleteAnnouncement,
+    listInbox,
+    listSentMessages,
+    getMessage,
+    listRecipients,
+    createMessage,
+    markMessagesRead,
     close: () => db.close()
   };
 }

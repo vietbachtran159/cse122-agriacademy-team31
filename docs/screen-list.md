@@ -66,7 +66,7 @@ Người phụ trách theo phân công tại [`team-assignment.md`](team-assignm
 | --- | --- | --- | --- | --- | --- | --- |
 | 25 | `pages/profile.html` | Hồ sơ cá nhân | Ảnh đại diện chữ cái, thông tin vai trò, thống kê, cập nhật họ tên/lớp/điện thoại, đổi mật khẩu, đăng xuất | `TC`, `L` | `account.js` | Dương |
 | 26 | `pages/settings.html` | Cài đặt | Tùy chọn thông báo, thông tin phiên hiện tại, khôi phục dữ liệu mẫu | `TC`, `VH` | `account.js` | Dương |
-| 27 | `pages/notifications.html` | Thông báo | Thông báo chung dạng thẻ: giảng viên gửi tới sinh viên, quản trị gửi tới mọi người, ghim, thu hồi; lọc theo loại, đánh dấu đã đọc, đánh dấu tất cả, điều hướng tới đối tượng liên quan | `R`, `TL` | `account.js` | Dương |
+| 27 | `pages/notifications.html` | Thông báo | Thông báo chung dạng thẻ: giảng viên gửi tới sinh viên, quản trị gửi tới mọi người, ghim, thu hồi; **thư riêng** sinh viên → giảng viên, giảng viên → quản trị viên, trả lời được; lọc theo loại, đánh dấu đã đọc, đánh dấu tất cả, điều hướng tới đối tượng liên quan | `R`, `TL` | `account.js` | Dương |
 
 ---
 

@@ -944,20 +944,27 @@ async function handleStudentSearch(req, res, url) {
 
 /* ---------- Thông báo chung ---------- */
 
-/* Người gửi quyết định phạm vi: giảng viên chỉ gửi được cho sinh viên */
-function readAnnouncement(body, user) {
+function readTitleAndBody(body) {
   const title = cleanText(body.title, 121);
   if (title.length < 3) throw fieldError("title", "Tiêu đề phải có ít nhất 3 ký tự.");
   if (title.length > 120) throw fieldError("title", "Tiêu đề tối đa 120 ký tự.");
   const text = cleanText(body.body, 4001);
   if (text.length < 3) throw fieldError("body", "Nội dung phải có ít nhất 3 ký tự.");
   if (text.length > 4000) throw fieldError("body", "Nội dung tối đa 4000 ký tự.");
+  return { title, body: text };
+}
+
+/* Người gửi quyết định phạm vi: giảng viên chỉ gửi được cho sinh viên */
+function readAnnouncement(body, user) {
+  const content = readTitleAndBody(body);
   const audience = body.audience === undefined ? "students" : body.audience;
   if (audience !== "students" && audience !== "all") throw fieldError("audience", "Người nhận không hợp lệ.");
   if (audience === "all" && user.role !== "admin") {
     throw new HttpError(403, "FORBIDDEN", "Chỉ quản trị viên mới được gửi thông báo cho mọi người.");
   }
-  return { title, body: text, audience, type: body.type === "warning" ? "warning" : "info", pinned: body.pinned === true };
+  return Object.assign(content, {
+    audience, type: body.type === "warning" ? "warning" : "info", pinned: body.pinned === true
+  });
 }
 
 async function handleListAnnouncements(req, res) {
@@ -1003,6 +1010,52 @@ async function handlePinAnnouncement(req, res, id) {
 async function handleDeleteAnnouncement(req, res, id) {
   requireAnnouncementOwner(req, id);
   store.deleteAnnouncement(id);
+  sendJson(res, 200, { ok: true });
+}
+
+/* ---------- Thư riêng ---------- */
+
+/* Sinh viên viết cho giảng viên, giảng viên viết cho quản trị viên; người nhận được trả lời */
+const MAIL_TO = { student: "teacher", teacher: "admin" };
+
+function findRecipient(body, user) {
+  if (body.replyTo !== undefined) {
+    const original = store.getMessage(body.replyTo);
+    if (!original || original.recipientId !== user.id) {
+      throw new HttpError(404, "MESSAGE_NOT_FOUND", "Không tìm thấy thư cần trả lời.");
+    }
+    const sender = original.senderId && store.getUserById(original.senderId);
+    if (!sender || !sender.active) throw new HttpError(409, "RECIPIENT_GONE", "Người gửi thư không còn hoạt động.");
+    return sender;
+  }
+  const recipient = store.listRecipients(MAIL_TO[user.role] || "").find((row) => row.id === body.to);
+  if (!recipient) throw fieldError("to", "Hãy chọn người nhận trong danh sách.");
+  return recipient;
+}
+
+async function handleListMessages(req, res) {
+  const { user } = requireAuth(req);
+  sendJson(res, 200, {
+    inbox: store.listInbox(user),
+    sent: store.listSentMessages(user),
+    recipients: store.listRecipients(MAIL_TO[user.role] || "")
+  });
+}
+
+async function handleCreateMessage(req, res) {
+  const { user } = requireAuth(req);
+  const body = await readJson(req);
+  const recipient = findRecipient(body, user);
+  const content = readTitleAndBody(body);
+  rateLimit("message:" + user.id, 20, 10 * 60 * 1000);
+  sendJson(res, 201, { message: store.createMessage(user, recipient, content) });
+}
+
+async function handleReadMessages(req, res) {
+  const { user } = requireAuth(req);
+  const body = await readJson(req);
+  if (!Array.isArray(body.ids)) throw fieldError("ids", "Danh sách thư không hợp lệ.");
+  store.markMessagesRead(user, body.ids.slice(0, 200).map(String));
   sendJson(res, 200, { ok: true });
 }
 
@@ -1132,6 +1185,9 @@ async function handleApi(req, res, url) {
   if (method === "GET" && pathname === "/api/announcements") return handleListAnnouncements(req, res);
   if (method === "POST" && pathname === "/api/announcements") return handleCreateAnnouncement(req, res);
   if (method === "POST" && pathname === "/api/announcements/read") return handleReadAnnouncements(req, res);
+  if (method === "GET" && pathname === "/api/messages") return handleListMessages(req, res);
+  if (method === "POST" && pathname === "/api/messages") return handleCreateMessage(req, res);
+  if (method === "POST" && pathname === "/api/messages/read") return handleReadMessages(req, res);
   m = pathname.match(/^\/api\/announcements\/([^/]+)$/);
   if (m && method === "PATCH") return handlePinAnnouncement(req, res, decodeParam(m[1]));
   if (m && method === "DELETE") return handleDeleteAnnouncement(req, res, decodeParam(m[1]));

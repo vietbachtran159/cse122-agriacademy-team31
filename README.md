@@ -206,6 +206,9 @@ Tất cả yêu cầu cần đăng nhập; `staff` = giảng viên hoặc quản
 | `POST` | `/api/announcements/read` | Đã đăng nhập | Đánh dấu đã đọc theo từng tài khoản |
 | `PATCH` | `/api/announcements/:id` | người gửi hoặc admin | Ghim / bỏ ghim |
 | `DELETE` | `/api/announcements/:id` | người gửi hoặc admin | Thu hồi thông báo |
+| `GET` | `/api/messages` | Đã đăng nhập | Thư riêng đã nhận, đã gửi và danh sách người được phép gửi tới |
+| `POST` | `/api/messages` | Đã đăng nhập | Gửi thư: sinh viên → giảng viên, giảng viên → quản trị viên; người nhận trả lời bằng `replyTo` |
+| `POST` | `/api/messages/read` | Người nhận | Đánh dấu thư đã đọc |
 | `GET` | `/api/analytics/classes` | staff | So sánh điểm TB & hoàn thành giữa các lớp |
 | `GET` | `/api/staff/teachers` | admin | Danh sách giảng viên để phân công |
 | `GET` | `/api/staff/students?q=` | staff | Tìm sinh viên theo tên/MSSV/email khi thêm vào lớp |
@@ -332,6 +335,7 @@ Toàn bộ 5 giáo trình đã được biên soạn thành 28 bài giảng mớ
 - [ ] Trang Bài giảng: hỏi Trợ giảng về nội dung trong giáo trình → hiện đoạn phù hợp kèm nguồn; hỏi cây không có trong giáo trình → báo không có.
 - [ ] Giảng viên gửi thông báo → sinh viên thấy; quản trị gửi cho mọi người → cả giảng viên và sinh viên thấy; sinh viên không thấy form gửi.
 - [ ] Ghim → thẻ lên đầu; thu hồi → thẻ biến mất với người nhận.
+- [ ] Sinh viên viết thư riêng cho giảng viên → chỉ giảng viên đó thấy, trả lời được; giảng viên viết thư riêng cho quản trị viên.
 - [ ] Chuyển chế độ Tối rồi tải lại trang → vẫn giữ chế độ Tối.
 
 **Học liệu giáo trình**

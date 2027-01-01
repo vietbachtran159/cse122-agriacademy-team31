@@ -149,6 +149,18 @@
       return request("DELETE", "/announcements/" + encodeURIComponent(id));
     },
 
+    messages: function () {
+      return request("GET", "/messages");
+    },
+
+    sendMessage: function (payload) {
+      return request("POST", "/messages", payload).then(function (data) { return data.message; });
+    },
+
+    readMessages: function (ids) {
+      return request("POST", "/messages/read", { ids: ids });
+    },
+
     hasServer: function () {
       return location.protocol !== "file:";
     }

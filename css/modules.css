@@ -530,6 +530,7 @@
 
 .announce__tag { padding: 3px 10px; border-radius: var(--r-pill); font-size: 0.74rem; font-weight: 700; }
 .announce__tag--pin { background: var(--amber-100); color: var(--amber-600); }
+.announce__tag--mail { background: var(--sky-100); color: var(--sky-600); }
 .announce__tag--new { background: var(--green-100); color: var(--green-700); }
 .announce__tag--important { background: var(--red-100); color: var(--red-600); }
 

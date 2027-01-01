@@ -292,19 +292,27 @@
 
     [board, host].forEach(function (area) {
       area.addEventListener("click", function (event) {
-        var btn = event.target.closest("[data-read], [data-recall], [data-pin]");
+        var btn = event.target.closest("[data-read], [data-recall], [data-pin], [data-reply]");
         if (!btn) return;
         if (btn.dataset.read) markRead([btn.dataset.read]);
         else if (btn.dataset.pin) togglePin(btn.dataset.pin);
+        else if (btn.dataset.reply) reply(btn.dataset.reply);
         else recall(btn.dataset.recall);
       });
     });
 
     if (isStaff) {
       A.$("#notif-compose").hidden = false;
-      A.$('[data-filter="sent"]', filter).hidden = false;
       A.$("#notif-compose").addEventListener("click", function () {
-        openComposer(function () { show("sent"); });
+        openAnnounceComposer(function () { show("sent"); });
+      });
+    }
+
+    var recipients = API.mailRecipients();
+    if (recipients.length) {
+      A.$("#notif-mail").hidden = false;
+      A.$("#notif-mail").addEventListener("click", function () {
+        openMailComposer({ recipients: recipients }, function () { show("sent"); });
       });
     }
 
@@ -326,6 +334,15 @@
         A.toast("error", "Chưa đánh dấu được", err.message);
         render();
         return false;
+      });
+    }
+
+    function reply(id) {
+      var letter = inbox().filter(function (n) { return n.id === id; })[0];
+      if (!letter) return;
+      openMailComposer({ replyTo: letter }, function () {
+        if (letter.read) show("sent");
+        else markRead([id]).then(function () { show("sent"); });
       });
     }
 
@@ -358,7 +375,10 @@
       A.$("#notif-count").className = unread.length ? "badge badge--warning" : "badge badge--success";
 
       var isSent = view === "sent";
-      var rows = isSent ? API.sentAnnouncements() : view === "unread" ? unread : all;
+      var rows = all;
+      if (isSent) rows = API.sentAnnouncements().concat(API.sentMail()).sort(newestFirst);
+      else if (view === "unread") rows = unread;
+      else if (view === "mail") rows = all.filter(isMail);
       var posts = rows.filter(function (n) { return n.senderName; });
       var updates = rows.filter(function (n) { return !n.senderName; });
       posts.sort(function (a, b) { return Number(!!b.pinned) - Number(!!a.pinned); });
@@ -370,9 +390,16 @@
     }
   }
 
+  function isMail(n) { return n.kind === "mail"; }
+
+  function newestFirst(a, b) { return new Date(b.createdAt) - new Date(a.createdAt); }
+
   function emptyFor(view) {
     if (view === "sent") {
-      return A.emptyState({ icon: "◔", title: "Chưa gửi thông báo nào", text: "Bấm “Gửi thông báo” để soạn thông báo đầu tiên." });
+      return A.emptyState({ icon: "◔", title: "Chưa gửi gì", text: "Thông báo và thư riêng bạn gửi sẽ nằm ở đây." });
+    }
+    if (view === "mail") {
+      return A.emptyState({ icon: "◔", title: "Chưa nhận thư riêng nào", text: "Thư người khác gửi riêng cho bạn sẽ nằm ở đây." });
     }
     return A.emptyState({
       icon: "◔",
@@ -399,27 +426,32 @@
   var AUDIENCES = { students: "Toàn bộ sinh viên", all: "Mọi người" };
 
   function announceCard(n, actions) {
-    var isNew = n.read === false;
+    var isNew = n.read === false && n.senderId !== state.user.id;
     var tag = function (kind, label) { return '<span class="announce__tag announce__tag--' + kind + '">' + label + "</span>"; };
     return '<article class="announce' + (isNew ? " is-new" : "") + '">' +
       '<h2 class="announce__title">' + A.esc(n.title) +
-      (n.type === "warning" ? tag("important", "Quan trọng") : "") +
+      (isMail(n) ? tag("mail", "Thư riêng") : "") + (n.type === "warning" ? tag("important", "Quan trọng") : "") +
       (n.pinned ? tag("pin", "Ghim") : "") + (isNew ? tag("new", "Mới") : "") + "</h2>" +
       '<p class="announce__meta">' +
-      [A.formatDateTime(n.createdAt), n.senderName + " (" + A.roleLabel(n.senderRole) + ")", AUDIENCES[n.audience]].map(function (part) {
+      [A.formatDateTime(n.createdAt), person(n.senderName, n.senderRole),
+        isMail(n) ? "Gửi " + person(n.recipientName, n.recipientRole) : AUDIENCES[n.audience]].map(function (part) {
         return A.esc(part);
       }).join(" · ") + "</p>" +
       '<div class="announce__body">' + formatBody(n.body) + "</div>" +
       (actions ? '<div class="announce__actions">' + actions + "</div>" : "") + "</article>";
   }
 
+  function person(name, role) { return name + " (" + A.roleLabel(role) + ")"; }
+
   function inboxActions(n) {
-    return n.read
+    return (n.read
       ? '<span class="announce__read">✓ Bạn đã đọc</span>'
-      : '<button class="btn btn--primary" type="button" data-read="' + A.esc(n.id) + '">Tôi đã đọc</button>';
+      : '<button class="btn btn--primary" type="button" data-read="' + A.esc(n.id) + '">Tôi đã đọc</button>') +
+      (isMail(n) && n.senderId ? '<button class="btn btn--ghost" type="button" data-reply="' + A.esc(n.id) + '">Trả lời</button>' : "");
   }
 
   function sentActions(n) {
+    if (isMail(n)) return '<span class="announce__read">' + (n.read ? "✓ Người nhận đã đọc" : "Người nhận chưa đọc") + "</span>";
     var id = A.esc(n.id);
     return '<span class="announce__read">' + n.readCount + " người đã đọc</span>" +
       '<button class="btn btn--ghost btn--sm" type="button" data-pin="' + id + '">' + (n.pinned ? "Bỏ ghim" : "Ghim") + "</button>" +
@@ -468,30 +500,77 @@
 
   /* ---------- Khung soạn ---------- */
 
-  function openComposer(onSent) {
+  var FIELD_END = '<span class="field__error" role="alert"></span></div>';
+
+  function openAnnounceComposer(onSent) {
     var isAdmin = state.user.role === "admin";
     var audience = isAdmin
       ? '<select class="select" id="an-audience" name="audience"><option value="all">Mọi người</option>' +
         '<option value="students">Toàn bộ sinh viên</option></select>'
       : '<input class="input" id="an-audience" value="Toàn bộ sinh viên" disabled>';
-    var error = '<span class="field__error" role="alert"></span></div>';
+    openComposer({
+      heading: "Gửi thông báo",
+      placeholder: "Ví dụ: Chốt kết quả bài tập lúc 23:59 ngày 03/01",
+      after: '<div class="field"><label for="an-audience">Người nhận</label>' + audience + FIELD_END +
+        '<div class="field"><label for="an-type">Mức độ</label><select class="select" id="an-type" name="type">' +
+        '<option value="info">Thông thường</option><option value="warning">Quan trọng</option></select></div>' +
+        '<label class="check full"><input type="checkbox" name="pinned"><span>Ghim lên đầu danh sách</span></label>',
+      preview: function (values) { return { type: values.type, pinned: values.pinned, audience: values.audience || "students" }; },
+      send: function (values) {
+        return API.sendAnnouncement(values).then(function (sent) {
+          A.toast("success", "Đã gửi thông báo", "Người nhận: " + AUDIENCES[sent.audience].toLowerCase() + ".");
+        });
+      },
+      onSent: onSent
+    });
+  }
 
+  /* options.recipients: viết thư mới · options.replyTo: trả lời thư đã nhận */
+  function openMailComposer(options, onSent) {
+    var letter = options.replyTo;
+    var people = letter ? [{ id: letter.senderId, name: letter.senderName, role: letter.senderRole }] : options.recipients;
+    var target = people.length > 1
+      ? '<select class="select" id="an-to" name="to"><option value="">Chọn người nhận</option>' + people.map(function (p) {
+        return '<option value="' + A.esc(p.id) + '">' + A.esc(person(p.name, p.role)) + "</option>";
+      }).join("") + "</select>"
+      : '<input class="input" id="an-to" value="' + A.esc(person(people[0].name, people[0].role)) + '" disabled>';
+
+    openComposer({
+      heading: letter ? "Trả lời thư" : "Viết thư riêng",
+      placeholder: "Ví dụ: Em xin hỏi về bài tập tuần này",
+      title: letter ? "Trả lời: " + letter.title.replace(/^(Trả lời: )+/, "") : "",
+      before: '<div class="field full"><label for="an-to">Người nhận</label>' + target + FIELD_END,
+      preview: function (values) {
+        var to = people.filter(function (p) { return p.id === values.to; })[0] || (people.length === 1 ? people[0] : null);
+        return { kind: "mail", recipientName: to ? to.name : "…", recipientRole: to ? to.role : people[0].role };
+      },
+      send: function (values) {
+        var payload = { title: values.title, body: values.body };
+        if (letter) payload.replyTo = letter.id;
+        else payload.to = people.length > 1 ? values.to : people[0].id;
+        return API.sendMail(payload).then(function (sent) {
+          A.toast("success", "Đã gửi thư", "Người nhận: " + sent.recipientName + ".");
+        });
+      },
+      onSent: onSent
+    });
+  }
+
+  /* Khung chung: tiêu đề, nội dung có định dạng, xem trước */
+  function openComposer(options) {
     var modal = A.openModal({
-      title: "Gửi thông báo",
+      title: options.heading,
       wide: true,
-      body: '<form id="an-form" class="form-grid" novalidate>' +
+      body: '<form id="an-form" class="form-grid" novalidate>' + (options.before || "") +
         '<div class="field full"><label for="an-title">Tiêu đề</label>' +
-        '<input class="input" id="an-title" name="title" maxlength="120" autocomplete="off" placeholder="Ví dụ: Chốt kết quả bài tập lúc 23:59 ngày 03/01">' + error +
+        '<input class="input" id="an-title" name="title" maxlength="120" autocomplete="off" placeholder="' + A.esc(options.placeholder) +
+        '" value="' + A.esc((options.title || "").slice(0, 120)) + '">' + FIELD_END +
         '<div class="field full"><label for="an-body">Nội dung</label>' +
         '<div class="announce-tools">' +
         '<button class="btn btn--ghost btn--sm" type="button" data-format="bold"><strong>Chữ đậm</strong></button>' +
         '<button class="btn btn--ghost btn--sm" type="button" data-format="ol">1. Đánh số</button>' +
         '<button class="btn btn--ghost btn--sm" type="button" data-format="ul">• Gạch đầu dòng</button></div>' +
-        '<textarea class="textarea" id="an-body" name="body" rows="8" maxlength="4000"></textarea>' + error +
-        '<div class="field"><label for="an-audience">Người nhận</label>' + audience + error +
-        '<div class="field"><label for="an-type">Mức độ</label><select class="select" id="an-type" name="type">' +
-        '<option value="info">Thông thường</option><option value="warning">Quan trọng</option></select></div>' +
-        '<label class="check full"><input type="checkbox" name="pinned"><span>Ghim lên đầu danh sách</span></label>' +
+        '<textarea class="textarea" id="an-body" name="body" rows="8" maxlength="4000"></textarea>' + FIELD_END + (options.after || "") +
         '</form><div class="announce-preview" hidden><p class="announce-preview__label">Xem trước</p><div></div></div>',
       actions: '<button class="btn btn--ghost" type="button" data-act="cancel">Hủy</button>' +
         '<button class="btn btn--primary" type="submit" form="an-form">Gửi</button>'
@@ -501,15 +580,15 @@
     var preview = modal.querySelector(".announce-preview");
     var bodyInput = form.elements.body;
     modal.querySelector('[data-act="cancel"]').addEventListener("click", A.closeModal);
-    form.elements.title.focus();
+    (options.title ? bodyInput : form.elements.to || form.elements.title).focus();
 
     function refreshPreview() {
       var values = A.formValues(form);
       preview.hidden = !values.title && !values.body;
-      preview.lastElementChild.innerHTML = announceCard({
-        title: values.title || "Tiêu đề", body: values.body, type: values.type, pinned: values.pinned, read: false,
-        senderName: state.user.name, senderRole: state.user.role, audience: values.audience || "students", createdAt: API.nowISO()
-      }, "");
+      preview.lastElementChild.innerHTML = announceCard(Object.assign({
+        title: values.title || "Tiêu đề", body: values.body, read: false,
+        senderName: state.user.name, senderRole: state.user.role, createdAt: API.nowISO()
+      }, options.preview(values)), "");
     }
     form.addEventListener("input", refreshPreview);
     form.querySelector(".announce-tools").addEventListener("click", function (event) {
@@ -524,17 +603,15 @@
       if (submit.disabled) return;
       A.clearErrors(form);
       submit.disabled = true;
-      API.sendAnnouncement(A.formValues(form)).then(function (sent) {
+      options.send(A.formValues(form)).then(function () {
         if (form.isConnected) A.closeModal();
-        A.toast("success", "Đã gửi thông báo", "Người nhận: " + AUDIENCES[sent.audience].toLowerCase() + ".");
-        onSent();
+        options.onSent();
       }).catch(function (err) {
         submit.disabled = false;
         var fields = err.fields || {};
-        Object.keys(fields).forEach(function (name) {
-          if (form.elements[name]) A.setFieldError(form.elements[name], fields[name]);
-        });
-        if (!err.fields) A.toast("error", "Chưa gửi được", err.message);
+        var shown = Object.keys(fields).filter(function (name) { return form.elements[name]; });
+        shown.forEach(function (name) { A.setFieldError(form.elements[name], fields[name]); });
+        if (!shown.length) A.toast("error", "Chưa gửi được", err.message);
       });
     });
   }

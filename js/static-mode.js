@@ -482,6 +482,8 @@
     data.members = data.members.filter(function (m) { return String(m.userId) !== String(id); });
     data.submissions = data.submissions.filter(function (s) { return String(s.userId) !== String(id); });
     data.feedback = data.feedback.filter(function (f) { return String(f.userId) !== String(id); });
+    data.messages = messageRows().filter(function (m) { return m.recipientId !== target.id; });
+    data.messages.forEach(function (m) { if (m.senderId === target.id) m.senderId = null; });
     saveStore();
     return { ok: true };
   }
@@ -520,19 +522,28 @@
     };
   }
 
-  function createAnnouncement(body) {
-    var user = requireStaff();
-    var title = text(body.title, 121);
-    var content = text(body.body, 4001);
-    var audience = body.audience === undefined ? "students" : body.audience;
+  function postErrors(title, content) {
     var errors = {};
     if (title.length < 3) errors.title = "Tiêu đề phải có ít nhất 3 ký tự.";
     else if (title.length > 120) errors.title = "Tiêu đề tối đa 120 ký tự.";
     if (content.length < 3) errors.body = "Nội dung phải có ít nhất 3 ký tự.";
     else if (content.length > 4000) errors.body = "Nội dung tối đa 4000 ký tự.";
-    if (audience !== "students" && audience !== "all") errors.audience = "Người nhận không hợp lệ.";
+    return errors;
+  }
+
+  function throwIfInvalid(errors) {
     var first = Object.keys(errors)[0];
     if (first) throw fail(400, "VALIDATION", errors[first], errors);
+  }
+
+  function createAnnouncement(body) {
+    var user = requireStaff();
+    var title = text(body.title, 121);
+    var content = text(body.body, 4001);
+    var audience = body.audience === undefined ? "students" : body.audience;
+    var errors = postErrors(title, content);
+    if (audience !== "students" && audience !== "all") errors.audience = "Người nhận không hợp lệ.";
+    throwIfInvalid(errors);
     if (audience === "all" && user.role !== "admin") {
       throw fail(403, "FORBIDDEN", "Chỉ quản trị viên mới được gửi thông báo cho mọi người.");
     }
@@ -577,6 +588,69 @@
   function deleteAnnouncement(id) {
     var row = ownAnnouncement(id);
     store().announcements = announcementRows().filter(function (a) { return a !== row; });
+    saveStore();
+    return { ok: true };
+  }
+
+  /* ---------- Thư riêng ---------- */
+
+  // Sinh viên viết cho giảng viên, giảng viên viết cho quản trị viên; người nhận được trả lời
+  var MAIL_TO = { student: "teacher", teacher: "admin" };
+
+  function messageRows() {
+    if (!Array.isArray(store().messages)) store().messages = [];
+    return store().messages;
+  }
+
+  function mailRecipients(user) {
+    return store().users.filter(function (u) { return u.role === MAIL_TO[user.role] && u.active !== false; })
+      .map(function (u) { return { id: u.id, name: u.name, role: u.role }; });
+  }
+
+  function findRecipient(body, user) {
+    if (body.replyTo === undefined) {
+      return mailRecipients(user).filter(function (u) { return u.id === body.to; })[0] || null;
+    }
+    var original = messageRows().filter(function (m) { return m.id === body.replyTo && m.recipientId === user.id; })[0];
+    if (!original) throw fail(404, "MESSAGE_NOT_FOUND", "Không tìm thấy thư cần trả lời.");
+    var sender = original.senderId && userById(original.senderId);
+    if (!sender || sender.active === false) throw fail(409, "RECIPIENT_GONE", "Người gửi thư không còn hoạt động.");
+    return sender;
+  }
+
+  function listMessages() {
+    var user = requireAuth();
+    return {
+      inbox: messageRows().filter(function (m) { return m.recipientId === user.id; }),
+      sent: messageRows().filter(function (m) { return m.senderId === user.id; }),
+      recipients: mailRecipients(user)
+    };
+  }
+
+  function createMessage(body) {
+    var user = requireAuth();
+    var recipient = findRecipient(body, user);
+    var title = text(body.title, 121);
+    var content = text(body.body, 4001);
+    var errors = postErrors(title, content);
+    if (!recipient) errors.to = "Hãy chọn người nhận trong danh sách.";
+    throwIfInvalid(errors);
+    var row = {
+      id: uid("ms"), kind: "mail", senderId: user.id, senderName: user.name, senderRole: user.role,
+      recipientId: recipient.id, recipientName: recipient.name, recipientRole: recipient.role,
+      title: title, body: content, createdAt: nowISO(), read: false
+    };
+    messageRows().unshift(row);
+    saveStore();
+    return { message: row };
+  }
+
+  function readMessages(body) {
+    var user = requireAuth();
+    if (!Array.isArray(body.ids)) throw fail(400, "VALIDATION", "Danh sách thư không hợp lệ.");
+    messageRows().forEach(function (m) {
+      if (m.recipientId === user.id && body.ids.indexOf(m.id) >= 0) m.read = true;
+    });
     saveStore();
     return { ok: true };
   }
@@ -1560,6 +1634,9 @@
       if (p === "/announcements" && m === "GET") return listAnnouncements();
       if (p === "/announcements" && m === "POST") return createAnnouncement(data);
       if (p === "/announcements/read" && m === "POST") return readAnnouncements(data);
+      if (p === "/messages" && m === "GET") return listMessages();
+      if (p === "/messages" && m === "POST") return createMessage(data);
+      if (p === "/messages/read" && m === "POST") return readMessages(data);
       match = p.match(/^\/announcements\/([^/]+)$/);
       if (match && m === "PATCH") return pinAnnouncement(decodeURIComponent(match[1]), data);
       if (match && m === "DELETE") return deleteAnnouncement(decodeURIComponent(match[1]));

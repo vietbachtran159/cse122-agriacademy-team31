@@ -22,8 +22,9 @@
   var readyPromise = null;
   var authUser = null;
   var serverInfo = null;
-  // Thông báo chung nằm ở máy chủ, không lưu vào localStorage
+  // Thông báo chung và thư riêng nằm ở máy chủ, không lưu vào localStorage
   var announcements = { inbox: [], sent: [] };
+  var mail = { inbox: [], sent: [], recipients: [] };
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -183,7 +184,7 @@
             db.users = [];
             applyLocalUser(authUser);
           })
-          .then(loadAnnouncements);
+          .then(function () { return Promise.all([loadAnnouncements(), loadMail()]); });
       })
       .catch(function (err) {
         console.warn("[AgriAPI] Không xác thực được phiên đăng nhập:", err && err.message);
@@ -201,6 +202,16 @@
       announcements = { inbox: result.announcements || [], sent: result.sent || [] };
     }).catch(function (err) {
       console.warn("[AgriAPI] Không tải được thông báo chung:", err && err.message);
+    });
+  }
+
+  function loadMail() {
+    return Promise.resolve().then(function () {
+      return authClient().messages();
+    }).then(function (result) {
+      mail = { inbox: result.inbox || [], sent: result.sent || [], recipients: result.recipients || [] };
+    }).catch(function (err) {
+      console.warn("[AgriAPI] Không tải được thư riêng:", err && err.message);
     });
   }
 
@@ -399,21 +410,32 @@
       return n.userId === userId || (includeGlobal !== false && n.userId === null);
     });
     if (includeGlobal !== false && authUser && String(userId) === String(authUser.id)) {
-      rows = rows.concat(clone(announcements.inbox));
+      rows = rows.concat(clone(announcements.inbox), clone(mail.inbox));
     }
     return rows.sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
   }
 
-  /* Đánh dấu đã đọc cho cả thông báo cục bộ lẫn thông báo chung */
+  /* Đánh dấu đã đọc cho thông báo cục bộ, thông báo chung và thư riêng */
   function markNotificationsRead(ids) {
-    var shared = announcements.inbox.filter(function (a) { return !a.read && ids.indexOf(a.id) >= 0; });
+    var isPicked = function (row) { return !row.read && ids.indexOf(row.id) >= 0; };
+    var shared = announcements.inbox.filter(isPicked);
+    var letters = mail.inbox.filter(isPicked);
     ids.forEach(function (id) {
       if (find("notifications", id)) update("notifications", id, { read: true });
     });
-    if (!shared.length) return Promise.resolve();
-    return authClient().readAnnouncements(shared.map(function (a) { return a.id; })).then(function () {
-      shared.forEach(function (a) { a.read = true; });
-      document.dispatchEvent(new CustomEvent("agri:change"));
+    var send = function (rows, method) {
+      if (!rows.length) return null;
+      return authClient()[method](rows.map(function (row) { return row.id; })).then(function () {
+        rows.forEach(function (row) { row.read = true; });
+        document.dispatchEvent(new CustomEvent("agri:change"));
+      });
+    };
+    return Promise.all([send(shared, "readAnnouncements"), send(letters, "readMessages")]);
+  }
+
+  function sendMail(payload) {
+    return authClient().sendMessage(payload).then(function (row) {
+      return loadMail().then(function () { return row; });
     });
   }
 
@@ -453,6 +475,9 @@
     sendAnnouncement: sendAnnouncement,
     pinAnnouncement: pinAnnouncement,
     deleteAnnouncement: deleteAnnouncement,
+    sentMail: function () { return clone(mail.sent); },
+    mailRecipients: function () { return clone(mail.recipients); },
+    sendMail: sendMail,
     logActivity: logActivity,
     uid: uid,
     nowISO: nowISO,
