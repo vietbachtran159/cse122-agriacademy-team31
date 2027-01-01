@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thư viện sâu bệnh · AgriAcademy</title>
+  <title>Kiểm duyệt học liệu · AgriAcademy</title>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/modules.css">
   <link rel="stylesheet" href="../css/responsive.css">
@@ -15,68 +15,63 @@
     <div class="shell">
       <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính"></aside>
       <main class="main" id="main">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="admin-dashboard.html">Tổng quan hệ thống</a><span class="sep">/</span>
-          <span class="current">Thư viện sâu bệnh</span>
-        </nav>
-
         <div class="page-head">
           <div>
-            <h1>Thư viện sâu bệnh</h1>
-            <p class="sub">Duyệt hồ sơ trước khi đưa vào chẩn đoán, cập nhật triệu chứng và hướng xử lý.</p>
+            <h1>Kiểm duyệt học liệu</h1>
+            <p class="sub">Xem và phê duyệt bài giảng, thư viện sâu bệnh trước khi hiển thị cho sinh viên.</p>
           </div>
           <div class="page-head__actions">
-            <button class="btn btn--primary" type="button" id="pest-add">+ Thêm hồ sơ</button>
+            <button class="btn btn--primary" type="button" id="pest-add">+ Thêm hồ sơ sâu bệnh</button>
           </div>
         </div>
 
-        <section class="stat-grid" id="pest-stats" aria-label="Thống kê hồ sơ">
-          <div class="stat"><div><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div></div>
-          <div class="stat"><div><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div></div>
-          <div class="stat"><div><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div></div>
-          <div class="stat"><div><div class="skeleton skeleton--line w-60"></div><div class="skeleton skeleton--line w-80"></div></div></div>
+        <section class="adm-table-card" aria-label="Danh sách kiểm duyệt học liệu">
+          <div class="adm-toolbar">
+            <div class="adm-tabs" id="review-tabs" role="tablist" aria-label="Trạng thái kiểm duyệt">
+              <button class="adm-tab is-active" type="button" role="tab" aria-selected="true" data-status="pending">Chờ duyệt</button>
+              <button class="adm-tab" type="button" role="tab" aria-selected="false" data-status="approved">Đã duyệt</button>
+              <button class="adm-tab" type="button" role="tab" aria-selected="false" data-status="rejected">Từ chối</button>
+              <button class="adm-tab" type="button" role="tab" aria-selected="false" data-status="">Tất cả</button>
+            </div>
+            <div class="adm-toolbar__right">
+              <div class="search-field">
+                <span class="icon" aria-hidden="true">⌕</span>
+                <label class="visually-hidden" for="pest-search">Tìm học liệu</label>
+                <input class="input" id="pest-search" type="search" placeholder="Tìm tên học liệu, triệu chứng…">
+              </div>
+              <label class="visually-hidden" for="review-kind">Loại học liệu</label>
+              <select class="select" id="review-kind">
+                <option value="">Loại: Tất cả</option>
+                <option value="pest">Sâu bệnh</option>
+                <option value="lesson">Bài giảng</option>
+              </select>
+              <label class="visually-hidden" for="pest-crop">Cây trồng</label>
+              <select class="select" id="pest-crop"><option value="">Tất cả cây trồng</option></select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Học liệu</th>
+                  <th scope="col">Loại</th>
+                  <th scope="col">Chuyên đề / Cây trồng</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col" class="num">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="pest-list">
+                <tr><td colspan="5"><div class="skeleton skeleton--line"></div><div class="skeleton skeleton--line w-80"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="adm-table-foot">
+            <span id="pest-count">Đang tải…</span>
+            <span>Chỉ học liệu <strong>Đã duyệt</strong> mới hiển thị trong bài giảng và chẩn đoán sâu bệnh của sinh viên.</span>
+          </div>
         </section>
-
-        <div class="filter-bar">
-          <label class="visually-hidden" for="pest-status">Trạng thái</label>
-          <select class="select" id="pest-status">
-            <option value="">Tất cả trạng thái</option>
-            <option value="pending">Chờ duyệt</option>
-            <option value="approved">Đã duyệt</option>
-            <option value="rejected">Bị từ chối</option>
-          </select>
-          <label class="visually-hidden" for="pest-crop">Cây trồng</label>
-          <select class="select" id="pest-crop"><option value="">Tất cả cây trồng</option></select>
-          <div class="search-field">
-            <span class="icon" aria-hidden="true">⌕</span>
-            <label class="visually-hidden" for="pest-search">Tìm sâu bệnh</label>
-            <input class="input" id="pest-search" type="search" placeholder="Tìm tên, triệu chứng…">
-          </div>
-          <span class="result-count" id="pest-count">Đang tải…</span>
-        </div>
-
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">Sâu bệnh / triệu chứng</th>
-                <th scope="col">Cây trồng</th>
-                <th scope="col">Mức hại</th>
-                <th scope="col">Trạng thái</th>
-                <th scope="col">Hướng xử lý</th>
-                <th scope="col"><span class="visually-hidden">Hành động</span></th>
-              </tr>
-            </thead>
-            <tbody id="pest-list">
-              <tr><td colspan="6"><div class="skeleton skeleton--line"></div><div class="skeleton skeleton--line w-80"></div></td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="callout callout--info mt-2">
-          <span class="ico" aria-hidden="true">i</span>
-          <span>Hồ sơ <strong>Bị từ chối</strong> vẫn được lưu để tra cứu nhưng không xuất hiện trong kết quả chẩn đoán của sinh viên.</span>
-        </div>
       </main>
     </div>
     <footer class="foot" id="foot"></footer>

@@ -283,19 +283,60 @@
   }
 
   /* =====================================================
-     SÂU BỆNH
+     KIỂM DUYỆT HỌC LIỆU (SÂU BỆNH & BÀI GIẢNG)
      ===================================================== */
+
+  var reviewState = {
+    status: "pending",
+    kind: "",
+    crop: "",
+    query: ""
+  };
 
   function initPests() {
     var crops = API.list("crops");
-    A.$("#pest-crop").insertAdjacentHTML("beforeend", crops.map(function (c) {
-      return '<option value="' + c.id + '">' + A.esc(c.name) + "</option>";
-    }).join(""));
+    var cropSel = A.$("#pest-crop");
+    if (cropSel) {
+      cropSel.insertAdjacentHTML("beforeend", crops.map(function (c) {
+        return '<option value="' + A.esc(c.id) + '">' + A.esc(c.name) + "</option>";
+      }).join(""));
+      cropSel.addEventListener("change", function () {
+        reviewState.crop = cropSel.value;
+        renderPests();
+      });
+    }
 
-    A.$("#pest-status").addEventListener("change", renderPests);
-    A.$("#pest-crop").addEventListener("change", renderPests);
-    A.$("#pest-search").addEventListener("input", renderPests);
-    A.$("#pest-add").addEventListener("click", function () { openPestEditor(null); });
+    var kindSel = A.$("#review-kind");
+    if (kindSel) {
+      kindSel.addEventListener("change", function () {
+        reviewState.kind = kindSel.value;
+        renderPests();
+      });
+    }
+
+    var searchInput = A.$("#pest-search");
+    if (searchInput) {
+      searchInput.addEventListener("input", function () {
+        reviewState.query = (searchInput.value || "").trim().toLowerCase();
+        renderPests();
+      });
+    }
+
+    var tabs = A.$$("#review-tabs [data-status]");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        reviewState.status = tab.getAttribute("data-status") || "";
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-selected", String(on));
+        });
+        renderPests();
+      });
+    });
+
+    var addBtn = A.$("#pest-add");
+    if (addBtn) addBtn.addEventListener("click", function () { openPestEditor(null); });
     renderPests();
   }
 
@@ -303,96 +344,212 @@
     return {
       approved: A.badge("Đã duyệt", "success"),
       pending: A.badge("Chờ duyệt", "warning"),
-      rejected: A.badge("Bị từ chối", "danger")
+      rejected: A.badge("Từ chối", "danger")
     }[status] || A.badge("Không rõ", "muted");
   }
 
+  function collectReviewItems() {
+    var pests = API.list("pests").map(function (p) {
+      var crop = API.find("crops", p.cropId);
+      var st = p.status === "approved" ? "approved" : (p.status === "rejected" ? "rejected" : "pending");
+      return {
+        kind: "pest",
+        id: p.id,
+        code: String(p.id || "").toUpperCase(),
+        title: p.name,
+        subtitle: "Mã: " + String(p.id || "").toUpperCase() + " · " + (crop ? crop.name : "Chưa gán cây"),
+        topicText: (crop ? crop.name : "—") + " · Mức hại " + p.harmLevel,
+        cropId: p.cropId || "",
+        status: st,
+        rejectReason: p.rejectReason || "",
+        searchText: (p.name + " " + (p.symptoms || []).join(" ") + " " + (p.remedy || "") + " " + (crop ? crop.name : "")).toLowerCase(),
+        raw: p
+      };
+    });
+
+    var lessons = API.list("lessons").map(function (l) {
+      var st = l.status === "published" ? "approved" : (l.status === "rejected" ? "rejected" : "pending");
+      return {
+        kind: "lesson",
+        id: l.id,
+        code: String(l.id || "").toUpperCase(),
+        title: l.title,
+        subtitle: "Mã: " + String(l.id || "").toUpperCase() + " · " + (l.durationMin || 20) + " phút đọc",
+        topicText: l.topic || "Giáo trình chung",
+        cropId: l.cropId || "",
+        status: st,
+        rejectReason: l.rejectReason || "",
+        searchText: (l.title + " " + (l.topic || "") + " " + (l.summary || "") + " " + (l.source || "")).toLowerCase(),
+        raw: l
+      };
+    });
+
+    return pests.concat(lessons);
+  }
+
+  function updateReviewTabLabels(allItems) {
+    var counts = {
+      pending: allItems.filter(function (i) { return i.status === "pending"; }).length,
+      approved: allItems.filter(function (i) { return i.status === "approved"; }).length,
+      rejected: allItems.filter(function (i) { return i.status === "rejected"; }).length
+    };
+    var labels = {
+      pending: "Chờ duyệt (" + counts.pending + ")",
+      approved: "Đã duyệt (" + counts.approved + ")",
+      rejected: "Từ chối (" + counts.rejected + ")",
+      "": "Tất cả (" + allItems.length + ")"
+    };
+    A.$$("#review-tabs [data-status]").forEach(function (tab) {
+      var key = tab.getAttribute("data-status") || "";
+      if (labels[key]) tab.textContent = labels[key];
+    });
+  }
+
   function renderPests() {
-    var pests = API.list("pests");
-    var statusFilter = A.$("#pest-status").value;
-    var cropFilter = A.$("#pest-crop").value;
-    var keyword = (A.$("#pest-search").value || "").trim().toLowerCase();
+    var allItems = collectReviewItems();
+    updateReviewTabLabels(allItems);
 
-    A.$("#pest-stats").innerHTML =
-      stat(pests.length, "Tổng hồ sơ") +
-      stat(pests.filter(function (p) { return p.status === "approved"; }).length, "Đã duyệt") +
-      stat(pests.filter(function (p) { return p.status === "pending"; }).length, "Chờ duyệt") +
-      stat(pests.filter(function (p) { return p.status === "rejected"; }).length, "Bị từ chối");
-
-    var rows = pests.filter(function (p) {
-      if (statusFilter && p.status !== statusFilter) return false;
-      if (cropFilter && p.cropId !== cropFilter) return false;
-      if (keyword) {
-        var hay = (p.name + " " + p.symptoms.join(" ") + " " + p.remedy).toLowerCase();
-        if (hay.indexOf(keyword) < 0) return false;
-      }
+    var rows = allItems.filter(function (item) {
+      if (reviewState.status && item.status !== reviewState.status) return false;
+      if (reviewState.kind && item.kind !== reviewState.kind) return false;
+      if (reviewState.crop && item.cropId !== reviewState.crop) return false;
+      if (reviewState.query && item.searchText.indexOf(reviewState.query) < 0) return false;
       return true;
     });
 
-    A.$("#pest-count").textContent = rows.length + " hồ sơ";
+    var countEl = A.$("#pest-count");
+    if (countEl) {
+      countEl.textContent = "Hiển thị " + rows.length + " trên " + allItems.length + " học liệu";
+    }
     var host = A.$("#pest-list");
+    if (!host) return;
 
     if (!rows.length) {
-      host.innerHTML = '<tr><td colspan="6">' + A.emptyState({
-        icon: "◎", title: "Không có hồ sơ phù hợp", text: "Thử bộ lọc khác hoặc thêm hồ sơ sâu bệnh mới."
+      host.innerHTML = '<tr><td colspan="5">' + A.emptyState({
+        icon: "◎",
+        title: "Không có học liệu phù hợp",
+        text: "Thử đổi tab trạng thái, từ khóa tìm kiếm hoặc bộ lọc loại học liệu."
       }) + "</td></tr>";
       return;
     }
 
-    host.innerHTML = rows.map(function (p) {
-      var crop = API.find("crops", p.cropId);
+    host.innerHTML = rows.map(function (item) {
+      var isPest = item.kind === "pest";
+      var icoClass = isPest ? "adm-item-ico" : "adm-item-ico adm-item-ico--sky";
+      var typeBadge = isPest ? A.badge("Sâu bệnh", "warning") : A.badge("Bài giảng", "info");
+
       return "<tr>" +
-        '<td><div class="cell-main">' + A.esc(p.name) + "</div>" +
-        '<div class="cell-sub">' + A.esc(p.symptoms.join(" · ")) + "</div></td>" +
-        '<td class="small">' + A.esc(crop ? crop.name : "—") + "</td>" +
-        "<td>" + A.badge("Mức " + p.harmLevel,
-          p.harmLevel === "cao" ? "danger" : p.harmLevel === "trung bình" ? "warning" : "success") + "</td>" +
-        "<td>" + statusBadge(p.status) +
-        (p.status === "rejected" && p.rejectReason ? '<div class="small muted">Lý do: ' + A.esc(p.rejectReason) + "</div>" : "") +
+        '<td><div class="adm-item-cell"><span class="' + icoClass + '" aria-hidden="true">' + (isPest ? "🌿" : "▤") + "</span>" +
+        '<div><div class="cell-main">' + A.esc(item.title) + "</div>" +
+        '<div class="cell-sub">' + A.esc(item.subtitle) + "</div></div></div></td>" +
+        "<td>" + typeBadge + "</td>" +
+        '<td class="small">' + A.esc(item.topicText) + "</td>" +
+        "<td>" + statusBadge(item.status) +
+        (item.status === "rejected" && item.rejectReason
+          ? '<div class="small muted">Lý do: ' + A.esc(item.rejectReason) + "</div>" : "") +
         "</td>" +
-        '<td class="small" style="max-width:220px">' + A.esc(p.remedy) + "</td>" +
         '<td><div class="actions">' +
-        (p.status !== "approved" ? '<button class="btn btn--primary btn--sm" type="button" data-ok="' + p.id + '">Duyệt</button>' : "") +
-        (p.status !== "rejected" ? '<button class="btn btn--ghost btn--sm" type="button" data-no="' + p.id + '">Từ chối</button>' : "") +
-        '<button class="btn btn--ghost btn--sm" type="button" data-edit="' + p.id + '">Sửa</button>' +
-        '<button class="btn btn--danger btn--sm" type="button" data-del="' + p.id + '">Xóa</button>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-view="' + A.esc(item.id) + '" data-kind="' + item.kind + '">Xem</button>' +
+        (item.status !== "approved"
+          ? '<button class="btn btn--soft-ok btn--sm" type="button" data-ok="' + A.esc(item.id) + '" data-kind="' + item.kind + '">Duyệt</button>'
+          : "") +
+        (item.status !== "rejected"
+          ? '<button class="btn btn--danger btn--sm" type="button" data-no="' + A.esc(item.id) + '" data-kind="' + item.kind + '">Từ chối</button>'
+          : "") +
+        (isPest
+          ? '<button class="btn btn--ghost btn--sm" type="button" data-edit="' + A.esc(item.id) + '">Sửa</button>'
+          : "") +
         "</div></td></tr>";
     }).join("");
 
+    A.$$("[data-view]", host).forEach(function (b) {
+      b.addEventListener("click", function () { openReviewPreview(b.dataset.kind, b.dataset.view); });
+    });
     A.$$("[data-ok]", host).forEach(function (b) {
-      b.addEventListener("click", function () { setStatus(b.dataset.ok, "approved"); });
+      b.addEventListener("click", function () { setReviewStatus(b.dataset.kind, b.dataset.ok, "approved"); });
     });
     A.$$("[data-no]", host).forEach(function (b) {
-      b.addEventListener("click", function () { setStatus(b.dataset.no, "rejected"); });
+      b.addEventListener("click", function () { setReviewStatus(b.dataset.kind, b.dataset.no, "rejected"); });
     });
     A.$$("[data-edit]", host).forEach(function (b) {
       b.addEventListener("click", function () { openPestEditor(b.dataset.edit); });
     });
-    A.$$("[data-del]", host).forEach(function (b) {
-      b.addEventListener("click", function () { deletePest(b.dataset.del); });
+  }
+
+  function openReviewPreview(kind, id) {
+    if (kind === "lesson") {
+      var lesson = API.find("lessons", id);
+      if (!lesson) return;
+      var lBody =
+        '<div class="small muted mb-1">Chuyên đề: <strong>' + A.esc(lesson.topic || "Chung") +
+        "</strong> · Thời lượng: <strong>" + (lesson.durationMin || 20) + " phút</strong></div>" +
+        (lesson.source ? '<div class="small muted mb-1">Nguồn giáo trình: ' + A.esc(lesson.source) + "</div>" : "") +
+        '<div class="card card--soft" style="padding:14px"><strong style="display:block;margin-bottom:6px">Tóm tắt nội dung</strong>' +
+        '<p class="small mb-0">' + A.esc(lesson.summary || "Chưa có tóm tắt.") + "</p></div>";
+      var lActions = '<a class="btn btn--ghost" href="student-lesson-view.html?lesson=' + encodeURIComponent(lesson.id) + '">Mở trang bài giảng</a>' +
+        '<button class="btn btn--primary" type="button" data-act="close">Đóng</button>';
+      var lModal = A.openModal({ title: lesson.title, body: lBody, actions: lActions });
+      lModal.querySelector('[data-act="close"]').addEventListener("click", A.closeModal);
+      return;
+    }
+
+    var pest = API.find("pests", id);
+    if (!pest) return;
+    var crop = API.find("crops", pest.cropId);
+    var pBody =
+      '<div class="small muted mb-1">Cây trồng: <strong>' + A.esc(crop ? crop.name : "—") +
+      "</strong> · Mức độ gây hại: <strong>" + A.esc(pest.harmLevel) + "</strong></div>" +
+      '<div class="card card--soft mb-1" style="padding:14px"><strong style="display:block;margin-bottom:6px">Triệu chứng nhận biết</strong>' +
+      '<p class="small mb-0">' + A.esc((pest.symptoms || []).join(", ")) + "</p></div>" +
+      '<div class="card card--soft" style="padding:14px"><strong style="display:block;margin-bottom:6px">Hướng xử lý khuyến nghị</strong>' +
+      '<p class="small mb-0">' + A.esc(pest.remedy || "Chưa cập nhật hướng xử lý.") + "</p></div>";
+    var pActions = '<button class="btn btn--ghost" type="button" data-act="del">Xóa hồ sơ</button>' +
+      '<button class="btn btn--primary" type="button" data-act="close">Đóng</button>';
+    var pModal = A.openModal({ title: pest.name, body: pBody, actions: pActions });
+    pModal.querySelector('[data-act="close"]').addEventListener("click", A.closeModal);
+    pModal.querySelector('[data-act="del"]').addEventListener("click", function () {
+      A.closeModal();
+      deletePest(pest.id);
     });
   }
 
-  function setStatus(id, status) {
-    if (status === "rejected") { openRejectReason(id); return; }
-    var pest = API.find("pests", id);
-    API.update("pests", id, { status: status, rejectReason: "" });
-    API.logActivity("Quản trị viên duyệt hồ sơ \"" + pest.name + "\"");
-    A.toast("success", "Đã duyệt hồ sơ", pest.name);
+  function setReviewStatus(kind, id, status) {
+    if (status === "rejected") {
+      openRejectReason(kind, id);
+      return;
+    }
+    if (kind === "lesson") {
+      var lesson = API.find("lessons", id);
+      if (!lesson) return;
+      API.update("lessons", id, { status: "published", rejectReason: "" });
+      API.logActivity("Quản trị viên duyệt xuất bản bài giảng \"" + lesson.title + "\"");
+      A.toast("success", "Đã duyệt bài giảng", lesson.title);
+    } else {
+      var pest = API.find("pests", id);
+      if (!pest) return;
+      API.update("pests", id, { status: "approved", rejectReason: "" });
+      API.logActivity("Quản trị viên duyệt hồ sơ sâu bệnh \"" + pest.name + "\"");
+      A.toast("success", "Đã duyệt hồ sơ", pest.name);
+    }
     renderPests();
   }
 
-  function openRejectReason(id) {
-    var pest = API.find("pests", id);
-    var body = '<form id="reject-form" novalidate>' +
-      '<p class="small muted">Hồ sơ <strong>' + A.esc(pest.name) + "</strong> sẽ bị ẩn khỏi chẩn đoán. Ghi lý do để giảng viên chỉnh sửa và gửi lại.</p>" +
-      '<div class="field"><label for="p-reject">Lý do từ chối <span class="req">*</span></label>' +
-      '<textarea class="textarea" id="p-reject" rows="3" placeholder="Ví dụ: triệu chứng trùng với hồ sơ đã có, thiếu hướng xử lý…">' +
-      A.esc(pest.rejectReason || "") + "</textarea></div></form>";
-    var actions = '<button class="btn btn--ghost" type="button" data-act="cancel">Hủy</button>' +
-      '<button class="btn btn--danger" type="button" data-act="save">Từ chối hồ sơ</button>';
+  function openRejectReason(kind, id) {
+    var isLesson = kind === "lesson";
+    var record = API.find(isLesson ? "lessons" : "pests", id);
+    if (!record) return;
+    var titleText = isLesson ? record.title : record.name;
 
-    var modal = A.openModal({ title: "Từ chối hồ sơ sâu bệnh", body: body, actions: actions });
+    var body = '<form id="reject-form" novalidate>' +
+      '<p class="small muted">Học liệu <strong>' + A.esc(titleText) +
+      "</strong> sẽ bị ẩn khỏi danh sách hiển thị của sinh viên. Ghi rõ lý do để giảng viên chỉnh sửa.</p>" +
+      '<div class="field"><label for="p-reject">Lý do từ chối <span class="req">*</span></label>' +
+      '<textarea class="textarea" id="p-reject" rows="3" placeholder="Ví dụ: cần bổ sung triệu chứng hoặc nguồn tham khảo giáo trình…">' +
+      A.esc(record.rejectReason || "") + "</textarea></div></form>";
+    var actions = '<button class="btn btn--ghost" type="button" data-act="cancel">Hủy</button>' +
+      '<button class="btn btn--danger" type="button" data-act="save">Xác nhận từ chối</button>';
+
+    var modal = A.openModal({ title: isLesson ? "Từ chối bài giảng" : "Từ chối hồ sơ sâu bệnh", body: body, actions: actions });
     modal.querySelector('[data-act="cancel"]').addEventListener("click", A.closeModal);
     modal.querySelector('[data-act="save"]').addEventListener("click", function () {
       var reason = modal.querySelector("#p-reject").value.trim();
@@ -401,9 +558,9 @@
         modal.querySelector("#p-reject").focus();
         return;
       }
-      API.update("pests", id, { status: "rejected", rejectReason: reason });
-      API.logActivity("Quản trị viên từ chối hồ sơ \"" + pest.name + "\"");
-      A.toast("warn", "Đã từ chối hồ sơ", pest.name + " · " + reason);
+      API.update(isLesson ? "lessons" : "pests", id, { status: "rejected", rejectReason: reason });
+      API.logActivity("Quản trị viên từ chối " + (isLesson ? "bài giảng" : "hồ sơ") + " \"" + titleText + "\"");
+      A.toast("warn", "Đã từ chối học liệu", titleText + " · " + reason);
       A.closeModal();
       renderPests();
     });

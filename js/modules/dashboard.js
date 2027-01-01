@@ -252,99 +252,187 @@
 
   /* ================= QUẢN TRỊ ================= */
 
-  function initAdmin(user) {
-    var users = API.list("users");
+  var adminClassRows = [];
+
+  function admStatCard(icon, tone, label, num, footHtml) {
+    return '<div class="adm-stat' + (tone ? " adm-stat--" + tone : "") + '">' +
+      '<div class="adm-stat__head"><span class="adm-stat__ico" aria-hidden="true">' + icon + "</span>" +
+      "<span>" + A.esc(label) + "</span></div>" +
+      '<div class="adm-stat__num">' + num + "</div>" +
+      (footHtml || "") + "</div>";
+  }
+
+  function renderAdminStats(users, classCount) {
+    var host = A.$("#admin-stats");
+    if (!host) return;
     var students = users.filter(function (u) { return u.role === "student"; });
+    var activeStudents = students.filter(function (u) { return u.active !== false; }).length;
     var teachers = users.filter(function (u) { return u.role === "teacher"; });
-    var pests = API.list("pests");
-    var pending = pests.filter(function (p) { return p.status === "pending"; });
+    var pendingPests = API.where("pests", function (p) { return p.status === "pending"; }).length;
+    var draftLessons = API.where("lessons", function (l) { return l.status === "draft"; }).length;
+    var totalPending = pendingPests + draftLessons;
+    var clsText = classCount == null ? "Đang tải lớp…" : ("Đang phụ trách " + classCount + " lớp");
 
-    A.$("#admin-stats").innerHTML =
-      stat("☷", "", users.length, "Tài khoản hệ thống") +
-      stat("☺", "sky", students.length, "Sinh viên") +
-      stat("◈", "amber", teachers.length, "Giảng viên") +
-      stat("◎", "clay", pending.length, "Hồ sơ sâu bệnh chờ duyệt");
+    host.innerHTML =
+      admStatCard("☷", "", "Tổng sinh viên", students.length,
+        '<span class="adm-stat__pill">✓ ' + activeStudents + " đang hoạt động</span>") +
+      admStatCard("◈", "sky", "Giảng viên", teachers.length,
+        '<span class="adm-stat__sub" id="adm-teacher-sub">' + A.esc(clsText) + "</span>") +
+      admStatCard("❑", "amber", "Lớp học hoạt động", classCount == null ? "—" : classCount,
+        '<span class="adm-stat__sub">Học kỳ hiện tại</span>') +
+      admStatCard("◎", totalPending > 0 ? "danger" : "", "Chờ kiểm duyệt", totalPending,
+        '<span class="adm-stat__sub">' + pendingPests + " sâu bệnh · " + draftLessons + " bài giảng</span>");
+  }
 
+  function renderAdminQueue() {
     var host = A.$("#pending-pests");
-    if (host) {
-      host.innerHTML = pending.length
-        ? pending.map(function (p) {
-          var crop = API.find("crops", p.cropId);
-          return '<div class="pending-card" data-pest="' + p.id + '">' +
-            "<h4>" + A.esc(p.name) + "</h4>" +
-            '<span class="meta">🌱 ' + A.esc(crop ? crop.name : "") + " · mức " + A.esc(p.harmLevel) + "</span>" +
-            '<p class="small" style="margin:0">Triệu chứng: ' + p.symptoms.map(function (s) { return A.esc(s); }).join(", ") + "</p>" +
-            '<div class="btn-row"><button class="btn btn--primary btn--sm" type="button" data-approve="' + p.id + '">Duyệt</button>' +
-            '<button class="btn btn--danger btn--sm" type="button" data-reject="' + p.id + '">Từ chối</button></div></div>';
-        }).join("")
-        : '<div class="state" style="padding:26px"><div class="state__icon">✓</div><h3>Không có hồ sơ chờ duyệt</h3>' +
-          "<p>Thư viện sâu bệnh đã được kiểm duyệt đầy đủ.</p></div>";
+    var moreWrap = A.$("#pending-more-wrap");
+    if (!host) return;
 
-      A.$$("[data-approve]", host).forEach(function (btn) {
-        btn.addEventListener("click", function () { reviewPest(btn.dataset.approve, "approved"); });
+    var pendingPests = API.where("pests", function (p) { return p.status === "pending"; }).map(function (p) {
+      var crop = API.find("crops", p.cropId);
+      return {
+        kind: "pest",
+        id: p.id,
+        title: p.name,
+        meta: (crop ? crop.name : "Cây trồng") + " · mức hại " + p.harmLevel,
+        tag: A.badge("Sâu bệnh", "warning"),
+        ico: "🌿",
+        icoTone: ""
+      };
+    });
+
+    var draftLessons = API.where("lessons", function (l) { return l.status === "draft"; }).map(function (l) {
+      return {
+        kind: "lesson",
+        id: l.id,
+        title: l.title,
+        meta: (l.topic || "Bài giảng") + " · " + (l.durationMin || 20) + " phút",
+        tag: A.badge("Bài giảng", "info"),
+        ico: "▤",
+        icoTone: "adm-queue__ico--sky"
+      };
+    });
+
+    var allPending = draftLessons.concat(pendingPests);
+
+    if (!allPending.length) {
+      host.innerHTML = '<div class="state" style="padding:26px"><div class="state__icon">✓</div>' +
+        "<h3>Không còn mục chờ duyệt</h3><p>Toàn bộ bài giảng và sâu bệnh đã được phê duyệt.</p></div>";
+      if (moreWrap) moreWrap.innerHTML = "";
+      return;
+    }
+
+    host.innerHTML = allPending.slice(0, 4).map(function (item) {
+      return '<div class="adm-queue__item">' +
+        '<span class="adm-queue__ico ' + item.icoTone + '" aria-hidden="true">' + item.ico + "</span>" +
+        '<div class="adm-queue__body"><strong>' + A.esc(item.title) + "</strong>" +
+        '<span class="adm-queue__meta">' + A.esc(item.meta) + "</span>" + item.tag + "</div>" +
+        '<button class="btn btn--soft-ok btn--sm" type="button" data-quick-kind="' + item.kind +
+        '" data-quick-id="' + A.esc(item.id) + '">Duyệt</button></div>';
+    }).join("");
+
+    if (moreWrap) {
+      moreWrap.innerHTML = '<a class="adm-queue__more" href="admin-pest-management.html">' +
+        "Xem danh sách chờ duyệt (" + allPending.length + ") →</a>";
+    }
+
+    A.$$("[data-quick-id]", host).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var kind = btn.getAttribute("data-quick-kind");
+        var id = btn.getAttribute("data-quick-id");
+        if (kind === "lesson") {
+          var lesson = API.find("lessons", id);
+          if (!lesson) return;
+          API.update("lessons", id, { status: "published", rejectReason: "" });
+          API.logActivity("Quản trị viên duyệt xuất bản bài giảng \"" + lesson.title + "\"");
+          A.toast("success", "Đã duyệt bài giảng", lesson.title);
+        } else {
+          var pest = API.find("pests", id);
+          if (!pest) return;
+          API.update("pests", id, { status: "approved", rejectReason: "" });
+          API.logActivity("Quản trị viên duyệt hồ sơ sâu bệnh \"" + pest.name + "\"");
+          A.toast("success", "Đã duyệt sâu bệnh", pest.name);
+        }
+        renderAdminStats(adminCachedUsers, adminClassRows.length);
+        renderAdminQueue();
       });
-      A.$$("[data-reject]", host).forEach(function (btn) {
-        btn.addEventListener("click", function () { reviewPest(btn.dataset.reject, "rejected"); });
+    });
+  }
+
+  var adminCachedUsers = [];
+  var adminExportBound = false;
+
+  function exportAdminReport() {
+    var users = adminCachedUsers.length ? adminCachedUsers : API.list("users");
+    var lines = [
+      ["Loai chi so", "Chi tiet", "Gia tri"],
+      ["Tai khoan", "Tong nguoi dung", users.length],
+      ["Tai khoan", "Sinh vien", users.filter(function (u) { return u.role === "student"; }).length],
+      ["Tai khoan", "Giang vien", users.filter(function (u) { return u.role === "teacher"; }).length],
+      ["Tai khoan", "Quan tri vien", users.filter(function (u) { return u.role === "admin"; }).length],
+      ["Hoc lieu", "Bai giang da xuat ban", API.where("lessons", function (l) { return l.status === "published"; }).length],
+      ["Hoc lieu", "Bai giang cho duyet", API.where("lessons", function (l) { return l.status === "draft"; }).length],
+      ["Hoc lieu", "Sau benh da duyet", API.where("pests", function (p) { return p.status === "approved"; }).length],
+      ["Hoc lieu", "Sau benh cho duyet", API.where("pests", function (p) { return p.status === "pending"; }).length]
+    ];
+    adminClassRows.forEach(function (c) {
+      lines.push([
+        "Lop hoc",
+        c.code + " - " + c.name + " (" + (c.teacherName || "Chua phan cong") + ")",
+        c.memberCount + " SV | Diem TB: " + (c.avgScore == null ? "Chua co" : Number(c.avgScore).toFixed(1)) +
+          " | Hoan thanh: " + Math.round(c.completionRate) + "%"
+      ]);
+    });
+    var csv = "\uFEFF" + lines.map(function (row) {
+      return row.map(function (cell) {
+        return '"' + String(cell == null ? "" : cell).replace(/"/g, '""') + '"';
+      }).join(",");
+    }).join("\r\n");
+
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "agriacademy-bao-cao-he-thong-" + A.isoDate(new Date()) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+    A.toast("success", "Đã xuất báo cáo hệ thống", a.download);
+  }
+
+  function initAdmin() {
+    adminCachedUsers = API.list("users");
+    renderAdminStats(adminCachedUsers, null);
+    renderAdminQueue();
+
+    if (window.AgriAuth && window.AgriAuth.adminUsers) {
+      window.AgriAuth.adminUsers().then(function (rows) {
+        if (Array.isArray(rows) && rows.length) {
+          adminCachedUsers = rows;
+          renderAdminStats(adminCachedUsers, adminClassRows.length || null);
+        }
+      }).catch(function () {});
+    }
+
+    if (window.AgriClasses) {
+      window.AgriClasses.comparison().then(function (rows) {
+        adminClassRows = rows || [];
+        renderAdminStats(adminCachedUsers, adminClassRows.length);
+      }).catch(function () {
+        renderAdminStats(adminCachedUsers, 0);
       });
+    } else {
+      renderAdminStats(adminCachedUsers, 0);
     }
 
-    var roleHost = A.$("#admin-users-summary");
-    if (roleHost) {
-      var roles = [
-        { key: "student", label: "Sinh viên", tone: "success" },
-        { key: "teacher", label: "Giảng viên", tone: "info" },
-        { key: "admin", label: "Quản trị viên", tone: "warning" }
-      ];
-      roleHost.innerHTML = roles.map(function (r) {
-        var count = users.filter(function (u) { return u.role === r.key; }).length;
-        var locked = users.filter(function (u) { return u.role === r.key && u.active === false; }).length;
-        return '<div class="list-row"><span class="ico">☺</span><span class="grow"><strong>' + r.label +
-          "</strong><span>" + count + " tài khoản" + (locked ? " · " + locked + " đang khóa" : "") + "</span></span>" +
-          A.badge(count ? "Hoạt động" : "Trống", r.tone) + "</div>";
-      }).join("") + '<a class="btn btn--link btn--sm mt-1" href="admin-user-management.html">Quản lý người dùng →</a>';
-    }
-
-    var act = A.$("#admin-activity");
-    if (act) {
-      act.innerHTML = API.list("activities").slice(0, 6).map(function (a) {
-        return "<li>" + A.esc(a.text) + '<span class="when">' + A.relativeTime(a.at) + "</span></li>";
-      }).join("");
-    }
-
-    var sys = A.$("#system-info");
-    if (sys) {
-      sys.innerHTML =
-        '<div class="list-row"><span class="ico">▤</span><span class="grow"><strong>' + (window.AgriStatic ? "Bản demo" : "Máy chủ xác thực") + "</strong>" +
-        "<span>" + (window.AgriStatic ? "Dữ liệu lưu trong trình duyệt này" : "Node.js · SQLite · phiên JWT HttpOnly") + "</span></span>" + A.badge("Sẵn sàng", "success") + "</div>" +
-        '<div class="list-row"><span class="ico">☷</span><span class="grow"><strong>Tài khoản trung tâm</strong>' +
-        "<span>" + users.length + " tài khoản đã đồng bộ</span></span><span class=\"strong\">" +
-        users.filter(function (u) { return u.online; }).length + " trực tuyến</span></div>" +
-        '<div class="list-row"><span class="ico">✓</span><span class="grow"><strong>Bài nộp chờ chấm</strong>' +
-        "<span>Toàn hệ thống</span></span><span class=\"strong\">" +
-        API.where("submissions", function (s) { return s.status === "pending"; }).length + "</span></div>";
+    var exportBtn = A.$("#admin-export-report");
+    if (exportBtn && !adminExportBound) {
+      adminExportBound = true;
+      exportBtn.addEventListener("click", exportAdminReport);
     }
 
     loadClassAnalytics("admin");
-  }
-
-  function reviewPest(id, status) {
-    var pest = API.find("pests", id);
-    if (!pest) return;
-    var label = status === "approved" ? "duyệt" : "từ chối";
-    A.confirm({
-      title: (status === "approved" ? "Duyệt" : "Từ chối") + " hồ sơ sâu bệnh?",
-      message: "\"" + pest.name + "\" sẽ " + (status === "approved"
-        ? "xuất hiện trong thư viện và dùng được khi chẩn đoán."
-        : "bị ẩn khỏi thư viện và không dùng khi chẩn đoán."),
-      confirmText: status === "approved" ? "Duyệt hồ sơ" : "Từ chối",
-      danger: status !== "approved"
-    }).then(function (ok) {
-      if (!ok) return;
-      API.update("pests", id, { status: status });
-      API.logActivity("Quản trị viên " + label + " hồ sơ sâu bệnh \"" + pest.name + "\"");
-      A.toast(status === "approved" ? "success" : "warn",
-        status === "approved" ? "Đã duyệt hồ sơ" : "Đã từ chối hồ sơ", pest.name);
-      initAdmin(API.currentUser());
-    });
   }
 })();
