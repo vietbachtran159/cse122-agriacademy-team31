@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hệ thống &amp; Bảo mật · AgriAcademy</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/modules.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body data-page="admin-security" data-role="admin">
+
+  <div class="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="shell">
+      <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính"></aside>
+      <main class="main" id="main">
+        <div class="page-head">
+          <div>
+            <h1>Hệ thống &amp; Bảo mật</h1>
+            <p class="sub">Giám sát phiên trực tuyến, sao lưu dữ liệu và cấu hình quy tắc truy cập.</p>
+          </div>
+        </div>
+
+        <div class="adm-sec-grid">
+          <section class="adm-sec-card" aria-labelledby="sec-sessions-title">
+            <div class="adm-sec-card__head">
+              <h2 id="sec-sessions-title"><span aria-hidden="true">☷</span> Giám sát đăng nhập &amp; Phiên trực tuyến</h2>
+              <p>Xem trạng thái đăng nhập gần đây và quản lý quyền truy cập tài khoản.</p>
+            </div>
+
+            <div class="table-wrap" style="border-radius:var(--r-sm)">
+              <table class="table" style="min-width:460px">
+                <thead>
+                  <tr>
+                    <th scope="col">Tài khoản</th>
+                    <th scope="col">Đăng nhập gần nhất</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col" class="num">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="sec-session-list">
+                  <tr><td colspan="4"><div class="skeleton skeleton--line"></div><div class="skeleton skeleton--line w-80"></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p class="small muted mb-0" id="sec-online-note">Đang kiểm tra trạng thái phiên đăng nhập…</p>
+          </section>
+
+          <section class="adm-sec-card" aria-labelledby="sec-backup-title">
+            <div class="adm-sec-card__head">
+              <h2 id="sec-backup-title"><span aria-hidden="true">▤</span> Sao lưu &amp; Khôi phục dữ liệu</h2>
+              <p>Quản lý sao lưu toàn bộ dữ liệu hệ thống và phục hồi dữ liệu mẫu.</p>
+            </div>
+
+            <div class="adm-sec-block">
+              <strong>Xuất sao lưu (Backup)</strong>
+              <p>Tải toàn bộ dữ liệu người dùng, lớp học, bài giảng, cây trồng và sâu bệnh về máy dưới dạng tệp JSON.</p>
+              <button class="btn btn--primary btn--block" type="button" id="sec-backup-btn">⬇ Tải bản sao lưu (JSON)</button>
+            </div>
+
+            <div class="adm-sec-block">
+              <strong>Khôi phục dữ liệu mẫu</strong>
+              <p>Đưa dữ liệu học tập demo về trạng thái gốc ban đầu của AgriAcademy.</p>
+              <button class="btn btn--ghost btn--block" type="button" id="sec-restore-btn">↻ Khôi phục dữ liệu mẫu</button>
+            </div>
+
+            <p class="small muted mb-0" id="sec-last-backup">Bản sao lưu gần nhất: Chưa tạo bản sao lưu.</p>
+          </section>
+
+          <section class="adm-sec-card" aria-labelledby="sec-cfg-title">
+            <div class="adm-sec-card__head">
+              <h2 id="sec-cfg-title"><span aria-hidden="true">⚙</span> Cấu hình truy cập &amp; Bảo mật</h2>
+              <p>Thiết lập quy tắc đăng ký và chính sách phiên đăng nhập hệ thống.</p>
+            </div>
+
+            <div class="adm-sec-block">
+              <strong>Tự đăng ký tài khoản mới</strong>
+              <p>Khóa đăng ký tự do khi đã chốt danh sách sinh viên các lớp học.</p>
+              <div class="adm-switch-line">
+                <label class="switch" for="sec-allow-reg">
+                  <input type="checkbox" id="sec-allow-reg" checked>
+                  <span class="track"></span>
+                </label>
+                <span id="sec-allow-reg-txt">Đang bật</span>
+              </div>
+            </div>
+
+            <div class="adm-sec-block">
+              <label for="sec-session-ttl"><strong>Thời hạn phiên đăng nhập</strong></label>
+              <p>Tự động đăng xuất sau khoảng thời gian không hoạt động.</p>
+              <select class="select" id="sec-session-ttl">
+                <option value="30">30 phút</option>
+                <option value="60" selected>60 phút</option>
+                <option value="1440">24 giờ</option>
+                <option value="43200">30 ngày (ghi nhớ)</option>
+              </select>
+            </div>
+
+            <div class="adm-sec-block">
+              <label for="sec-max-attempts"><strong>Giới hạn số lần nhập sai mật khẩu</strong></label>
+              <p>Tạm chặn đăng nhập khi nhập sai mật khẩu liên tiếp.</p>
+              <select class="select" id="sec-max-attempts">
+                <option value="3">3 lần</option>
+                <option value="5" selected>5 lần</option>
+                <option value="10">10 lần</option>
+              </select>
+            </div>
+
+            <button class="btn btn--primary btn--block mt-1" type="button" id="sec-save-cfg">Lưu cấu hình</button>
+          </section>
+        </div>
+      </main>
+    </div>
+    <footer class="foot" id="foot"></footer>
+  </div>
+
+  <script src="../js/data/seed.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/data/static-db.js"></script>
+  <script src="../js/static-mode.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/classes.js"></script>
+  <script src="../js/modules/admin.js"></script>
+</body>
+</html>

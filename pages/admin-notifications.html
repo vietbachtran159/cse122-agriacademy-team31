@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thông báo hệ thống · AgriAcademy</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/modules.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body data-page="admin-notifications" data-role="admin">
+
+  <div class="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="shell">
+      <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính"></aside>
+      <main class="main" id="main">
+        <div class="page-head">
+          <div>
+            <h1>Thông báo hệ thống</h1>
+            <p class="sub">Gửi thông báo, tin tức và nhắc nhở chung đến giảng viên và sinh viên.</p>
+          </div>
+          <div class="page-head__actions">
+            <button class="btn btn--primary" type="button" id="ann-add">+ Tạo thông báo</button>
+          </div>
+        </div>
+
+        <section class="adm-table-card" aria-label="Danh sách thông báo hệ thống">
+          <div class="adm-toolbar">
+            <div class="adm-tabs" id="ann-tabs" role="tablist" aria-label="Trạng thái thông báo">
+              <button class="adm-tab is-active" type="button" role="tab" aria-selected="true" data-ann-tab="">Tất cả</button>
+              <button class="adm-tab" type="button" role="tab" aria-selected="false" data-ann-tab="sent">Đã gửi</button>
+              <button class="adm-tab" type="button" role="tab" aria-selected="false" data-ann-tab="draft">Bản nháp</button>
+            </div>
+
+            <div class="adm-toolbar__right">
+              <div class="search-field">
+                <span class="icon" aria-hidden="true">⌕</span>
+                <label class="visually-hidden" for="ann-search">Tìm thông báo</label>
+                <input class="input" id="ann-search" type="search" placeholder="Tìm tiêu đề, người gửi…">
+              </div>
+              <label class="visually-hidden" for="ann-audience">Đối tượng nhận</label>
+              <select class="select" id="ann-audience">
+                <option value="">Đối tượng: Tất cả</option>
+                <option value="all">Tất cả người dùng</option>
+                <option value="students">Sinh viên</option>
+                <option value="teachers">Giảng viên</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Tiêu đề thông báo</th>
+                  <th scope="col">Đối tượng nhận</th>
+                  <th scope="col">Người gửi</th>
+                  <th scope="col">Ngày gửi</th>
+                  <th scope="col" class="num">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="ann-list">
+                <tr><td colspan="5"><div class="skeleton skeleton--line"></div><div class="skeleton skeleton--line w-80"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="adm-table-foot">
+            <span id="ann-count">Đang tải…</span>
+            <span>Thông báo đã gửi sẽ hiển thị trực tiếp trong hộp thông báo của người nhận tương ứng.</span>
+          </div>
+        </section>
+      </main>
+    </div>
+    <footer class="foot" id="foot"></footer>
+  </div>
+
+  <script src="../js/data/seed.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/data/static-db.js"></script>
+  <script src="../js/static-mode.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/admin.js"></script>
+</body>
+</html>

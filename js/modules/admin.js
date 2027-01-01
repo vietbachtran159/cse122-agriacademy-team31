@@ -15,6 +15,8 @@
     if (!state.user) return;
     if (page === "admin-user-management") initUsers();
     if (page === "admin-pest-management") initPests();
+    if (page === "admin-notifications") initAdminNotifications();
+    if (page === "admin-security") initAdminSecurity();
   });
 
   /* =====================================================
@@ -758,6 +760,594 @@
       }
       A.closeModal();
       renderPests();
+    });
+  }
+
+  /* =====================================================
+     THÔNG BÁO HỆ THỐNG
+     ===================================================== */
+
+  var ANN_EXTRA_KEY = "agriacademy.admin.ann_extra.v1";
+  var annServerRows = [];
+  var annLoaded = false;
+  var annState = { tab: "", audience: "", query: "" };
+
+  function loadExtraAnnouncements() {
+    try {
+      var raw = localStorage.getItem(ANN_EXTRA_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function saveExtraAnnouncements(rows) {
+    try {
+      localStorage.setItem(ANN_EXTRA_KEY, JSON.stringify(rows));
+    } catch (err) {}
+  }
+
+  function initAdminNotifications() {
+    var tabs = A.$$("#ann-tabs [data-ann-tab]");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        annState.tab = tab.getAttribute("data-ann-tab") || "";
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-selected", String(on));
+        });
+        renderAnnouncements();
+      });
+    });
+
+    var searchInput = A.$("#ann-search");
+    if (searchInput) {
+      searchInput.addEventListener("input", function () {
+        annState.query = (searchInput.value || "").trim().toLowerCase();
+        renderAnnouncements();
+      });
+    }
+
+    var audSel = A.$("#ann-audience");
+    if (audSel) {
+      audSel.addEventListener("change", function () {
+        annState.audience = audSel.value;
+        renderAnnouncements();
+      });
+    }
+
+    var addBtn = A.$("#ann-add");
+    if (addBtn) {
+      addBtn.addEventListener("click", function () { openAnnouncementEditor(null); });
+    }
+
+    fetchAnnouncements();
+  }
+
+  function fetchAnnouncements() {
+    if (!window.AgriAuth || !window.AgriAuth.announcements) {
+      annServerRows = [];
+      annLoaded = true;
+      renderAnnouncements();
+      return;
+    }
+    window.AgriAuth.announcements().then(function (data) {
+      annServerRows = ((data && data.sent) || []).map(function (row) {
+        return {
+          id: row.id,
+          source: "server",
+          status: "sent",
+          title: row.title,
+          body: row.body,
+          audience: row.audience || "all",
+          type: row.type || "info",
+          pinned: !!row.pinned,
+          senderName: row.senderName || "Quản trị viên",
+          senderRole: row.senderRole || "admin",
+          createdAt: row.createdAt,
+          readCount: row.readCount || 0
+        };
+      });
+      annLoaded = true;
+      renderAnnouncements();
+    }).catch(function () {
+      annServerRows = [];
+      annLoaded = true;
+      renderAnnouncements();
+    });
+  }
+
+  function audienceBadge(audience) {
+    if (audience === "students") return A.badge("Sinh viên", "warning");
+    if (audience === "teachers") return A.badge("Giảng viên", "success");
+    return A.badge("Tất cả", "info");
+  }
+
+  function mergedAnnouncements() {
+    var extras = loadExtraAnnouncements();
+    return extras.concat(annServerRows).sort(function (a, b) {
+      return Number(!!b.pinned) - Number(!!a.pinned) || (new Date(b.createdAt) - new Date(a.createdAt));
+    });
+  }
+
+  function renderAnnouncements() {
+    var all = mergedAnnouncements();
+    var sentCount = all.filter(function (a) { return a.status === "sent"; }).length;
+    var draftCount = all.filter(function (a) { return a.status === "draft"; }).length;
+
+    var tabLabels = {
+      "": "Tất cả (" + all.length + ")",
+      sent: "Đã gửi (" + sentCount + ")",
+      draft: "Bản nháp (" + draftCount + ")"
+    };
+    A.$$("#ann-tabs [data-ann-tab]").forEach(function (tab) {
+      var k = tab.getAttribute("data-ann-tab") || "";
+      if (tabLabels[k]) tab.textContent = tabLabels[k];
+    });
+
+    var rows = all.filter(function (a) {
+      if (annState.tab && a.status !== annState.tab) return false;
+      if (annState.audience && a.audience !== annState.audience) return false;
+      if (annState.query) {
+        var hay = (a.title + " " + (a.body || "") + " " + (a.senderName || "")).toLowerCase();
+        if (hay.indexOf(annState.query) < 0) return false;
+      }
+      return true;
+    });
+
+    var countEl = A.$("#ann-count");
+    if (countEl) {
+      countEl.textContent = annLoaded
+        ? ("Hiển thị " + rows.length + " trên " + all.length + " thông báo")
+        : "Đang tải…";
+    }
+
+    var host = A.$("#ann-list");
+    if (!host || !annLoaded) return;
+
+    if (!rows.length) {
+      host.innerHTML = '<tr><td colspan="5">' + A.emptyState({
+        icon: "⚐",
+        title: all.length ? "Không có thông báo phù hợp" : "Chưa có thông báo hệ thống",
+        text: all.length
+          ? "Thử đổi tab hoặc bộ lọc đối tượng nhận."
+          : "Tạo thông báo mới để gửi nhắc nhở học tập đến sinh viên và giảng viên.",
+        action: all.length ? "" : '<button class="btn btn--primary btn--sm" type="button" id="ann-empty-add">+ Tạo thông báo</button>'
+      }) + "</td></tr>";
+      var emptyAdd = A.$("#ann-empty-add");
+      if (emptyAdd) emptyAdd.addEventListener("click", function () { openAnnouncementEditor(null); });
+      return;
+    }
+
+    host.innerHTML = rows.map(function (item) {
+      var isDraft = item.status === "draft";
+      var subLine = "Mã: " + String(item.id || "").toUpperCase() +
+        (isDraft ? " · Bản nháp" : (item.pinned ? " · Đã ghim" : " · Thông báo hệ thống"));
+
+      return "<tr>" +
+        '<td><div class="cell-main">' + A.esc(item.title) + "</div>" +
+        '<div class="cell-sub">' + A.esc(subLine) + "</div></td>" +
+        "<td>" + audienceBadge(item.audience) + "</td>" +
+        '<td class="small">' + A.esc(item.senderName) +
+        (item.senderRole === "admin" ? " (Admin)" : "") + "</td>" +
+        '<td class="small">' + (isDraft ? A.badge("Bản nháp", "muted") : A.relativeTime(item.createdAt)) + "</td>" +
+        '<td><div class="actions">' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-ann-view="' + A.esc(item.id) + '">Xem</button>' +
+        (isDraft
+          ? '<button class="btn btn--soft-ok btn--sm" type="button" data-ann-send="' + A.esc(item.id) + '">Gửi</button>'
+          : "") +
+        '<button class="btn btn--danger btn--sm" type="button" data-ann-del="' + A.esc(item.id) + '">Xóa</button>' +
+        "</div></td></tr>";
+    }).join("");
+
+    A.$$("[data-ann-view]", host).forEach(function (b) {
+      b.addEventListener("click", function () { openAnnouncementView(b.dataset.annView); });
+    });
+    A.$$("[data-ann-send]", host).forEach(function (b) {
+      b.addEventListener("click", function () { publishDraftAnnouncement(b.dataset.annSend); });
+    });
+    A.$$("[data-ann-del]", host).forEach(function (b) {
+      b.addEventListener("click", function () { removeAnnouncement(b.dataset.annDel); });
+    });
+  }
+
+  function findAnnouncement(id) {
+    return mergedAnnouncements().filter(function (a) { return String(a.id) === String(id); })[0] || null;
+  }
+
+  function openAnnouncementView(id) {
+    var item = findAnnouncement(id);
+    if (!item) return;
+    var body =
+      '<div class="small muted mb-1">Người gửi: <strong>' + A.esc(item.senderName) +
+      "</strong> · Thời gian: <strong>" + A.formatDateTime(item.createdAt) + "</strong></div>" +
+      '<div class="mb-1">' + audienceBadge(item.audience) + " " +
+      (item.status === "draft" ? A.badge("Bản nháp", "muted") : A.badge("Đã gửi", "success")) + "</div>" +
+      '<div class="card card--soft" style="padding:14px;white-space:pre-wrap;font-size:0.9rem">' +
+      A.esc(item.body || "") + "</div>";
+    var actions = '<button class="btn btn--primary" type="button" data-act="close">Đóng</button>';
+    var modal = A.openModal({ title: item.title, body: body, actions: actions });
+    modal.querySelector('[data-act="close"]').addEventListener("click", A.closeModal);
+  }
+
+  function dispatchAnnouncementPayload(payload) {
+    if (payload.audience === "teachers") {
+      var teachers = API.where("users", function (u) { return u.role === "teacher"; });
+      teachers.forEach(function (t) {
+        API.insert("notifications", {
+          userId: t.id,
+          type: payload.type || "info",
+          title: payload.title,
+          text: payload.body,
+          read: false,
+          createdAt: new Date().toISOString()
+        });
+      });
+      var extras = loadExtraAnnouncements();
+      extras.unshift({
+        id: "tb_" + Date.now().toString(36),
+        source: "local",
+        status: "sent",
+        title: payload.title,
+        body: payload.body,
+        audience: "teachers",
+        type: payload.type || "info",
+        pinned: !!payload.pinned,
+        senderName: state.user.name,
+        senderRole: state.user.role,
+        createdAt: new Date().toISOString(),
+        readCount: 0
+      });
+      saveExtraAnnouncements(extras);
+      return Promise.resolve();
+    }
+
+    return window.AgriAuth.sendAnnouncement({
+      title: payload.title,
+      body: payload.body,
+      audience: payload.audience === "students" ? "students" : "all",
+      type: payload.type || "info",
+      pinned: !!payload.pinned
+    });
+  }
+
+  function openAnnouncementEditor(draft) {
+    var body =
+      '<form id="ann-form" novalidate><div class="form-grid">' +
+      '<div class="field full"><label for="an-title">Tiêu đề thông báo <span class="req">*</span></label>' +
+      '<input class="input" id="an-title" maxlength="120" placeholder="Ví dụ: Thông báo lịch bảo trì hoặc nhắc nhở học kỳ…" value="' +
+      A.esc(draft ? draft.title : "") + '"></div>' +
+      '<div class="field"><label for="an-audience">Đối tượng nhận</label><select class="select" id="an-audience">' +
+      '<option value="all">Tất cả người dùng</option>' +
+      '<option value="students"' + (draft && draft.audience === "students" ? " selected" : "") + ">Sinh viên</option>" +
+      '<option value="teachers"' + (draft && draft.audience === "teachers" ? " selected" : "") + ">Giảng viên</option></select></div>" +
+      '<div class="field"><label for="an-type">Mức độ</label><select class="select" id="an-type">' +
+      '<option value="info">Thông báo chung</option>' +
+      '<option value="warning"' + (draft && draft.type === "warning" ? " selected" : "") + ">Lưu ý quan trọng</option></select></div>" +
+      '<div class="field full"><label for="an-body">Nội dung thông báo <span class="req">*</span></label>' +
+      '<textarea class="textarea" id="an-body" rows="4" placeholder="Nhập nội dung chi tiết cần gửi tới người dùng…">' +
+      A.esc(draft ? draft.body : "") + "</textarea></div>" +
+      '<div class="field full"><label class="check" for="an-pin"><input type="checkbox" id="an-pin"' +
+      (draft && draft.pinned ? " checked" : "") + '><span>Ghim thông báo lên đầu danh sách</span></label></div>' +
+      "</div></form>";
+
+    var actions =
+      '<button class="btn btn--ghost" type="button" data-act="cancel">Hủy</button>' +
+      '<button class="btn btn--ghost" type="button" data-act="draft">Lưu bản nháp</button>' +
+      '<button class="btn btn--primary" type="button" data-act="send">Gửi thông báo</button>';
+
+    var modal = A.openModal({ title: "Tạo thông báo hệ thống", body: body, actions: actions });
+    modal.querySelector('[data-act="cancel"]').addEventListener("click", A.closeModal);
+
+    function readForm() {
+      var title = modal.querySelector("#an-title").value.trim();
+      var content = modal.querySelector("#an-body").value.trim();
+      if (title.length < 3) {
+        A.toast("error", "Tiêu đề quá ngắn", "Nhập tiêu đề tối thiểu 3 ký tự.");
+        return null;
+      }
+      if (content.length < 3) {
+        A.toast("error", "Thiếu nội dung", "Nhập nội dung thông báo tối thiểu 3 ký tự.");
+        return null;
+      }
+      return {
+        title: title,
+        body: content,
+        audience: modal.querySelector("#an-audience").value,
+        type: modal.querySelector("#an-type").value,
+        pinned: modal.querySelector("#an-pin").checked
+      };
+    }
+
+    modal.querySelector('[data-act="draft"]').addEventListener("click", function () {
+      var payload = readForm();
+      if (!payload) return;
+      var extras = loadExtraAnnouncements();
+      extras.unshift({
+        id: "nhap_" + Date.now().toString(36),
+        source: "local",
+        status: "draft",
+        title: payload.title,
+        body: payload.body,
+        audience: payload.audience,
+        type: payload.type,
+        pinned: payload.pinned,
+        senderName: state.user.name,
+        senderRole: state.user.role,
+        createdAt: new Date().toISOString()
+      });
+      saveExtraAnnouncements(extras);
+      A.toast("info", "Đã lưu bản nháp", payload.title);
+      A.closeModal();
+      renderAnnouncements();
+    });
+
+    var sendBtn = modal.querySelector('[data-act="send"]');
+    sendBtn.addEventListener("click", function () {
+      var payload = readForm();
+      if (!payload) return;
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Đang gửi…";
+      dispatchAnnouncementPayload(payload).then(function () {
+        API.logActivity("Quản trị viên gửi thông báo hệ thống \"" + payload.title + "\"");
+        A.toast("success", "Đã gửi thông báo", payload.title);
+        A.closeModal();
+        fetchAnnouncements();
+      }).catch(function (err) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Gửi thông báo";
+        A.toast("error", "Không gửi được thông báo", (err && err.message) || "Vui lòng kiểm tra lại.");
+      });
+    });
+  }
+
+  function publishDraftAnnouncement(id) {
+    var extras = loadExtraAnnouncements();
+    var draft = extras.filter(function (x) { return String(x.id) === String(id); })[0];
+    if (!draft) return;
+    dispatchAnnouncementPayload(draft).then(function () {
+      var remain = loadExtraAnnouncements().filter(function (x) { return String(x.id) !== String(id); });
+      saveExtraAnnouncements(remain);
+      API.logActivity("Quản trị viên gửi thông báo \"" + draft.title + "\"");
+      A.toast("success", "Đã gửi bản nháp", draft.title);
+      fetchAnnouncements();
+    }).catch(function (err) {
+      A.toast("error", "Không gửi được", (err && err.message) || "Thử lại sau.");
+    });
+  }
+
+  function removeAnnouncement(id) {
+    var item = findAnnouncement(id);
+    if (!item) return;
+    A.confirm({
+      title: "Xóa thông báo?",
+      message: "Thông báo \"" + item.title + "\" sẽ bị xóa khỏi hệ thống.",
+      confirmText: "Xóa thông báo",
+      danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      if (item.source === "local") {
+        saveExtraAnnouncements(loadExtraAnnouncements().filter(function (x) { return String(x.id) !== String(id); }));
+        A.toast("success", "Đã xóa thông báo", item.title);
+        renderAnnouncements();
+        return;
+      }
+      window.AgriAuth.deleteAnnouncement(item.id).then(function () {
+        API.logActivity("Quản trị viên xóa thông báo \"" + item.title + "\"");
+        A.toast("success", "Đã xóa thông báo", item.title);
+        fetchAnnouncements();
+      }).catch(function (err) {
+        A.toast("error", "Không xóa được", (err && err.message) || "Máy chủ từ chối yêu cầu.");
+      });
+    });
+  }
+
+  /* =====================================================
+     HỆ THỐNG & BẢO MẬT
+     ===================================================== */
+
+  var SEC_CFG_KEY = "agriacademy.admin.security_cfg.v1";
+  var LAST_BACKUP_KEY = "agriacademy.admin.last_backup.v1";
+  var secUsers = [];
+
+  function initAdminSecurity() {
+    loadSecuritySessions();
+    initBackupSection();
+    initSecurityConfig();
+  }
+
+  function loadSecuritySessions() {
+    var host = A.$("#sec-session-list");
+    var note = A.$("#sec-online-note");
+    if (!host) return;
+
+    window.AgriAuth.adminUsers().then(function (rows) {
+      secUsers = (rows || []).slice().sort(function (a, b) {
+        if (!!a.online !== !!b.online) return a.online ? -1 : 1;
+        var ta = a.lastLoginAt ? new Date(a.lastLoginAt).getTime() : 0;
+        var tb = b.lastLoginAt ? new Date(b.lastLoginAt).getTime() : 0;
+        return tb - ta;
+      });
+      renderSecuritySessions();
+    }).catch(function (err) {
+      host.innerHTML = '<tr><td colspan="4" class="small muted">' +
+        A.esc((err && err.message) || "Không tải được danh sách phiên.") + "</td></tr>";
+      if (note) note.textContent = "Không kiểm tra được trạng thái trực tuyến.";
+    });
+  }
+
+  function renderSecuritySessions() {
+    var host = A.$("#sec-session-list");
+    var note = A.$("#sec-online-note");
+    if (!host) return;
+
+    var onlineCount = secUsers.filter(function (u) { return u.online && u.active !== false; }).length;
+    if (note) {
+      note.textContent = "Đang có " + onlineCount + " người dùng trực tuyến trên tổng " +
+        secUsers.length + " tài khoản. Quản trị viên có thể khóa/mở quyền truy cập khi cần.";
+    }
+
+    var shown = secUsers.slice(0, 8);
+    host.innerHTML = shown.map(function (u) {
+      var isSelf = String(u.id) === String(state.user.id);
+      var statusHtml = u.active === false
+        ? A.badge("Tạm khóa", "danger")
+        : (u.online ? A.badge("Đang trực tuyến", "success") : A.badge("Đã rời mạng", "muted"));
+      var timeText = u.lastLoginAt ? A.formatDateTime(u.lastLoginAt) : "Chưa đăng nhập";
+      var actionHtml = isSelf
+        ? '<span class="small muted">Phiên hiện tại</span>'
+        : '<button class="btn ' + (u.active === false ? "btn--soft-ok" : "btn--danger") + ' btn--sm" type="button" data-sec-toggle="' +
+          A.esc(u.id) + '">' + (u.active === false ? "Mở khóa" : "Khóa truy cập") + "</button>";
+
+      return "<tr>" +
+        '<td><div class="cell-main">' + A.esc(u.name) + "</div>" +
+        '<div class="cell-sub">' + A.esc(A.roleLabel(u.role)) + "</div></td>" +
+        '<td class="small">' + A.esc(timeText) + "</td>" +
+        "<td>" + statusHtml + "</td>" +
+        '<td class="num">' + actionHtml + "</td></tr>";
+    }).join("");
+
+    A.$$("[data-sec-toggle]", host).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var uid = btn.getAttribute("data-sec-toggle");
+        var target = secUsers.filter(function (u) { return String(u.id) === String(uid); })[0];
+        if (!target) return;
+        var nextActive = target.active === false;
+        btn.disabled = true;
+        window.AgriAuth.adminUpdateUser(uid, { active: nextActive }).then(function (res) {
+          var updated = (res && res.user) || Object.assign({}, target, { active: nextActive, online: false });
+          secUsers = secUsers.map(function (u) { return String(u.id) === String(uid) ? updated : u; });
+          API.logActivity("Quản trị viên " + (nextActive ? "mở khóa" : "khóa phiên truy cập") + " tài khoản " + target.name);
+          A.toast(nextActive ? "success" : "warn",
+            nextActive ? "Đã mở khóa tài khoản" : "Đã khóa phiên & thu hồi truy cập", target.name);
+          renderSecuritySessions();
+        }).catch(function (err) {
+          btn.disabled = false;
+          A.toast("error", "Không thực hiện được", (err && err.message) || "Thử lại sau.");
+        });
+      });
+    });
+  }
+
+  function updateLastBackupText() {
+    var el = A.$("#sec-last-backup");
+    if (!el) return;
+    var saved = null;
+    try { saved = localStorage.getItem(LAST_BACKUP_KEY); } catch (err) {}
+    el.textContent = saved
+      ? ("Bản sao lưu gần nhất: " + A.formatDateTime(saved))
+      : "Bản sao lưu gần nhất: Chưa tạo bản sao lưu.";
+  }
+
+  function initBackupSection() {
+    updateLastBackupText();
+
+    var backupBtn = A.$("#sec-backup-btn");
+    if (backupBtn) {
+      backupBtn.addEventListener("click", function () {
+        backupBtn.disabled = true;
+        var clsPromise = (window.AgriClasses && window.AgriClasses.list)
+          ? window.AgriClasses.list().catch(function () { return []; })
+          : Promise.resolve([]);
+
+        clsPromise.then(function (classes) {
+          var now = new Date().toISOString();
+          var snapshot = {
+            exportedAt: now,
+            exportedBy: state.user ? state.user.email : "admin",
+            users: (secUsers.length ? secUsers : API.list("users")).map(function (u) {
+              return {
+                id: u.id, name: u.name, email: u.email, username: u.username,
+                role: u.role, studentCode: u.studentCode, class: u.class, active: u.active !== false
+              };
+            }),
+            classes: classes,
+            lessons: API.list("lessons"),
+            crops: API.list("crops"),
+            pests: API.list("pests"),
+            exercises: API.list("exercises"),
+            submissions: API.list("submissions"),
+            seasons: API.list("seasons"),
+            cropJournals: API.list("cropJournals")
+          };
+
+          var blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json;charset=utf-8;" });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.href = url;
+          link.download = "agriacademy-backup-" + A.isoDate(new Date()) + ".json";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+
+          try { localStorage.setItem(LAST_BACKUP_KEY, now); } catch (err) {}
+          updateLastBackupText();
+          API.logActivity("Quản trị viên xuất bản sao lưu dữ liệu hệ thống");
+          A.toast("success", "Đã xuất bản sao lưu thành công", link.download);
+          backupBtn.disabled = false;
+        });
+      });
+    }
+
+    var restoreBtn = A.$("#sec-restore-btn");
+    if (restoreBtn) {
+      restoreBtn.addEventListener("click", function () {
+        A.confirm({
+          title: "Khôi phục dữ liệu mẫu?",
+          message: "Các thay đổi thử nghiệm trên trình duyệt này sẽ được đưa về dữ liệu gốc ban đầu của AgriAcademy.",
+          confirmText: "Khôi phục dữ liệu",
+          danger: true
+        }).then(function (ok) {
+          if (!ok) return;
+          try { localStorage.removeItem(ANN_EXTRA_KEY); } catch (err) {}
+          if (window.AgriStatic && window.AgriStatic.reset) {
+            window.AgriStatic.reset();
+          } else {
+            API.reset();
+            location.reload();
+          }
+        });
+      });
+    }
+  }
+
+  function initSecurityConfig() {
+    var allowEl = A.$("#sec-allow-reg");
+    var allowTxt = A.$("#sec-allow-reg-txt");
+    var ttlEl = A.$("#sec-session-ttl");
+    var attEl = A.$("#sec-max-attempts");
+    var saveBtn = A.$("#sec-save-cfg");
+    if (!allowEl || !ttlEl || !attEl || !saveBtn) return;
+
+    var cfg = { allowRegister: true, sessionTtl: "60", maxAttempts: "5" };
+    try {
+      var saved = JSON.parse(localStorage.getItem(SEC_CFG_KEY) || "null");
+      if (saved && typeof saved === "object") cfg = Object.assign(cfg, saved);
+    } catch (err) {}
+
+    allowEl.checked = !!cfg.allowRegister;
+    ttlEl.value = String(cfg.sessionTtl || "60");
+    attEl.value = String(cfg.maxAttempts || "5");
+    var syncText = function () {
+      if (allowTxt) allowTxt.textContent = allowEl.checked ? "Đang bật" : "Đang tắt";
+    };
+    allowEl.addEventListener("change", syncText);
+    syncText();
+
+    saveBtn.addEventListener("click", function () {
+      var next = {
+        allowRegister: allowEl.checked,
+        sessionTtl: ttlEl.value,
+        maxAttempts: attEl.value,
+        updatedAt: new Date().toISOString()
+      };
+      try { localStorage.setItem(SEC_CFG_KEY, JSON.stringify(next)); } catch (err) {}
+      API.logActivity("Quản trị viên cập nhật cấu hình bảo mật hệ thống");
+      A.toast("success", "Đã lưu cấu hình bảo mật",
+        "Đăng ký mới: " + (next.allowRegister ? "Bật" : "Tắt") + " · Giới hạn sai mật khẩu: " + next.maxAttempts + " lần");
     });
   }
 })();
