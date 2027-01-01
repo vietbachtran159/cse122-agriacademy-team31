@@ -253,13 +253,17 @@
   /* ================= QUẢN TRỊ ================= */
 
   var adminClassRows = [];
+  var adminCachedUsers = [];
+  var adminExportBound = false;
 
-  function admStatCard(icon, tone, label, num, footHtml) {
-    return '<div class="adm-stat' + (tone ? " adm-stat--" + tone : "") + '">' +
+  function admStatCard(icon, tone, label, num, footHtml, href) {
+    var tag = href ? "a" : "div";
+    var attrs = href ? (' href="' + A.esc(href) + '"') : "";
+    return "<" + tag + ' class="adm-stat' + (href ? " adm-stat--link" : "") + (tone ? " adm-stat--" + tone : "") + '"' + attrs + ">" +
       '<div class="adm-stat__head"><span class="adm-stat__ico" aria-hidden="true">' + icon + "</span>" +
       "<span>" + A.esc(label) + "</span></div>" +
       '<div class="adm-stat__num">' + num + "</div>" +
-      (footHtml || "") + "</div>";
+      (footHtml || "") + "</" + tag + ">";
   }
 
   function renderAdminStats(users, classCount) {
@@ -275,93 +279,18 @@
 
     host.innerHTML =
       admStatCard("☷", "", "Tổng sinh viên", students.length,
-        '<span class="adm-stat__pill">✓ ' + activeStudents + " đang hoạt động</span>") +
+        '<span class="adm-stat__pill">✓ ' + activeStudents + " đang hoạt động</span>",
+        "admin-user-management.html?role=student") +
       admStatCard("◈", "sky", "Giảng viên", teachers.length,
-        '<span class="adm-stat__sub" id="adm-teacher-sub">' + A.esc(clsText) + "</span>") +
+        '<span class="adm-stat__sub" id="adm-teacher-sub">' + A.esc(clsText) + "</span>",
+        "admin-user-management.html?role=teacher") +
       admStatCard("❑", "amber", "Lớp học hoạt động", classCount == null ? "—" : classCount,
-        '<span class="adm-stat__sub">Học kỳ hiện tại</span>') +
+        '<span class="adm-stat__sub">Học kỳ hiện tại</span>',
+        "classes.html") +
       admStatCard("◎", totalPending > 0 ? "danger" : "", "Chờ kiểm duyệt", totalPending,
-        '<span class="adm-stat__sub">' + pendingPests + " sâu bệnh · " + draftLessons + " bài giảng</span>");
+        '<span class="adm-stat__sub">' + pendingPests + " sâu bệnh · " + draftLessons + " bài giảng</span>",
+        "admin-pest-management.html");
   }
-
-  function renderAdminQueue() {
-    var host = A.$("#pending-pests");
-    var moreWrap = A.$("#pending-more-wrap");
-    if (!host) return;
-
-    var pendingPests = API.where("pests", function (p) { return p.status === "pending"; }).map(function (p) {
-      var crop = API.find("crops", p.cropId);
-      return {
-        kind: "pest",
-        id: p.id,
-        title: p.name,
-        meta: (crop ? crop.name : "Cây trồng") + " · mức hại " + p.harmLevel,
-        tag: A.badge("Sâu bệnh", "warning"),
-        ico: "🌿",
-        icoTone: ""
-      };
-    });
-
-    var draftLessons = API.where("lessons", function (l) { return l.status === "draft"; }).map(function (l) {
-      return {
-        kind: "lesson",
-        id: l.id,
-        title: l.title,
-        meta: (l.topic || "Bài giảng") + " · " + (l.durationMin || 20) + " phút",
-        tag: A.badge("Bài giảng", "info"),
-        ico: "▤",
-        icoTone: "adm-queue__ico--sky"
-      };
-    });
-
-    var allPending = draftLessons.concat(pendingPests);
-
-    if (!allPending.length) {
-      host.innerHTML = '<div class="state" style="padding:26px"><div class="state__icon">✓</div>' +
-        "<h3>Không còn mục chờ duyệt</h3><p>Toàn bộ bài giảng và sâu bệnh đã được phê duyệt.</p></div>";
-      if (moreWrap) moreWrap.innerHTML = "";
-      return;
-    }
-
-    host.innerHTML = allPending.slice(0, 4).map(function (item) {
-      return '<div class="adm-queue__item">' +
-        '<span class="adm-queue__ico ' + item.icoTone + '" aria-hidden="true">' + item.ico + "</span>" +
-        '<div class="adm-queue__body"><strong>' + A.esc(item.title) + "</strong>" +
-        '<span class="adm-queue__meta">' + A.esc(item.meta) + "</span>" + item.tag + "</div>" +
-        '<button class="btn btn--soft-ok btn--sm" type="button" data-quick-kind="' + item.kind +
-        '" data-quick-id="' + A.esc(item.id) + '">Duyệt</button></div>';
-    }).join("");
-
-    if (moreWrap) {
-      moreWrap.innerHTML = '<a class="adm-queue__more" href="admin-pest-management.html">' +
-        "Xem danh sách chờ duyệt (" + allPending.length + ") →</a>";
-    }
-
-    A.$$("[data-quick-id]", host).forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var kind = btn.getAttribute("data-quick-kind");
-        var id = btn.getAttribute("data-quick-id");
-        if (kind === "lesson") {
-          var lesson = API.find("lessons", id);
-          if (!lesson) return;
-          API.update("lessons", id, { status: "published", rejectReason: "" });
-          API.logActivity("Quản trị viên duyệt xuất bản bài giảng \"" + lesson.title + "\"");
-          A.toast("success", "Đã duyệt bài giảng", lesson.title);
-        } else {
-          var pest = API.find("pests", id);
-          if (!pest) return;
-          API.update("pests", id, { status: "approved", rejectReason: "" });
-          API.logActivity("Quản trị viên duyệt hồ sơ sâu bệnh \"" + pest.name + "\"");
-          A.toast("success", "Đã duyệt sâu bệnh", pest.name);
-        }
-        renderAdminStats(adminCachedUsers, adminClassRows.length);
-        renderAdminQueue();
-      });
-    });
-  }
-
-  var adminCachedUsers = [];
-  var adminExportBound = false;
 
   function exportAdminReport() {
     var users = adminCachedUsers.length ? adminCachedUsers : API.list("users");
@@ -405,7 +334,6 @@
   function initAdmin() {
     adminCachedUsers = API.list("users");
     renderAdminStats(adminCachedUsers, null);
-    renderAdminQueue();
 
     if (window.AgriAuth && window.AgriAuth.adminUsers) {
       window.AgriAuth.adminUsers().then(function (rows) {

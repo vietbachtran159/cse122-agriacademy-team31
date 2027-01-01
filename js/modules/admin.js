@@ -38,6 +38,15 @@
 
   function initUsers() {
     var roleTabs = A.$$("#user-role-tabs [data-role-tab]");
+    var urlRole = (new URLSearchParams(location.search).get("role") || "").trim();
+    if (urlRole === "student" || urlRole === "teacher" || urlRole === "admin") {
+      userRoleFilter = urlRole;
+      roleTabs.forEach(function (t) {
+        var on = (t.getAttribute("data-role-tab") || "") === userRoleFilter;
+        t.classList.toggle("is-active", on);
+        t.setAttribute("aria-selected", String(on));
+      });
+    }
     roleTabs.forEach(function (tab) {
       tab.addEventListener("click", function () {
         userRoleFilter = tab.getAttribute("data-role-tab") || "";
