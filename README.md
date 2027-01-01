@@ -84,7 +84,7 @@ agriacademy/
 │     ├─ season-calendar.js, crop-journal.js, pest-diagnose.js,
 │     ├─ exercise.js, manage.js, grading.js, admin.js, account.js,
 │     ├─ classes.js, class-detail.js, student-profile.js,
-│     ├─ tutor.js             # Trợ giảng: tra cứu giáo trình, không dùng AI
+│     ├─ tutor.js             # Trợ giảng: tra cứu giáo trình
 │     ├─ crop-sim*.js         # Mô phỏng cây trồng: dữ liệu, vẽ SVG, điều khiển
 │     ├─ tomato-*.js          # Vườn ảo – Một vụ cà chua
 │     └─ tomato-growth.js     # Mô phỏng sinh trưởng cà chua (video hoạt hình)
